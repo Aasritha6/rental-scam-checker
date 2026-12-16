@@ -1,254 +1,72 @@
 # LeaseOrLeave
 
-> **AI-Powered Rental Fraud Shield for India**
-> *Protecting flat-hunters from token-deposit scams — before a single rupee changes hands.*
+Checks an Indian rental listing for the usual scam signs before you pay a token deposit.
+Paste a listing link, the owner's phone number, or the WhatsApp message they sent you.
 
----
+Started at the Anakin AI Hackathon 2026 (first version in Next.js, live at
+https://leaseorleave-m45x.vercel.app/). This version is Python.
 
-**LeaseOrLeave: Real-Time Rental Fraud Detection for Indian Renters**
+## The scam it targets
 
-Built for the **Anakin AI Hackathon 2026** · Powered exclusively by **Gemini AI + Anakin Universal Scraper + Anakin Search API**
+A flat is listed well below the going rent. The "owner" can't show it (posted elsewhere,
+often claiming to be in the army; or abroad), offers to courier the keys, and asks for a
+token amount over UPI to "hold" it because other families are interested. The listing is
+often a real one copied from another site with the number swapped. Once the money is sent
+the number goes dead.
 
----
+## What it checks
 
-## 🎯 The Problem
+| check | how | weight |
+|-------|-----|-------:|
+| Listing wording | regex rules for the scripts above: pay before visit, token to hold, UPI advance, defence-officer transfer, keys by courier, owner abroad, urgency | 10-35 each |
+| Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls rupee amounts from the results, compares with the median (needs at least 3) | 12 if 25-40% below, 30 if more |
+| Complaints about the number | web search for the number with scam/fraud words; only counts a page if the number and the complaint are in the same snippet | 40 |
+| Copied description | exact-phrase search for a distinctive sentence from the description; the same text elsewhere with a *different* number is a cloned listing | 35 (8 if same number) |
+| Number on other listings | the same number on 4+ listings | 10 |
+| Caller ID | a Truecaller link to check yourself (their pages aren't scraped) | - |
 
-India's rental market serves **30+ million urban renters** with **5+ million new searches every month** — and it is one of the most fraud-prone sectors in the country.
+**Verdict:** the weights of every signal that fired are added up (capped at 100).
+50+ is high risk, 20+ is medium. Below that it's low risk only if at least two checks
+actually completed; otherwise it says *inconclusive* rather than giving a false all-clear.
 
-| Pain Point | Why It Hurts |
-|---|---|
-| **Token Deposit Scams** | Scammers post fake listings, demand ₹5,000–₹50,000 via UPI to "hold" the property. The flat doesn't exist. The money is gone. |
-| **Cloned Listings** | A real NoBroker/MagicBricks listing is copied verbatim — same photos, same description — and reposted with a different phone number by a scammer posing as the owner. |
-| **Broker Identity Fraud** | Anyone can claim to be a "verified broker." No central registry. One scammer, five numbers, three names, zero accountability. |
-| **Pressure Tactics** | *"5 other people are viewing this today. Pay the token now or lose it."* Urgency bypasses rational thinking. |
-| **Fragmented Information** | You see one listing on one platform. The scammer's history, cloned listings, and red flags are scattered across other portals and consumer forums — invisible to you. |
+The score is decided by these rules, not by the LLM. Gemini does two small jobs: pulling
+rent/locality/BHK out of free text when regexes can't, and writing a short explanation of
+a verdict that's already been decided. If Gemini is down, you still get the verdict.
 
-### The Financial & Emotional Damage
+The web checks run concurrently (`asyncio.as_completed`), and each result is shown as soon
+as it arrives, in the Streamlit UI or over server-sent events from the API.
 
-- 💸 Average token scam loss: **₹15,000–₹50,000**
-- 🕐 Time wasted per scam encounter: **3–5 days**
-- 📊 Estimated metro scams: **2,000+ reported monthly** (actual 5–10× higher — most go unreported)
-- 🏚️ Emotional toll: housing insecurity, trust erosion, stress during relocation
+## Run
 
-### Why Existing Solutions Fail
-
-| Existing Approach | Why It Doesn't Work |
-|---|---|
-| Platform "Verified" badges | Easily faked. Scammers buy verified accounts. |
-| User reviews | Scammers seed fake positive reviews. |
-| Manual due diligence | 8 tabs, 2+ hours, most renters skip it entirely. |
-| Police complaints | Post-facto. UPI money is unrecoverable. |
-
-> **The core insight:** The scam works because information is fragmented. LeaseOrLeave aggregates and cross-references it in real time — making the scam visible *before* money changes hands.
-
----
-
-## 💡 The Solution
-
-**LeaseOrLeave** is an AI-powered rental fraud shield. Paste any listing URL, broker phone number, or address — and within 15 seconds get a structured verdict backed by real evidence from 7 independent data sources.
-
-```
-User pastes listing URL / phone number / address
-         ↓
-Parallel verification across 7 real sources concurrently
-         ↓
-Gemini synthesizes evidence → Structured verdict
-         ↓
-Evidence cards stream to screen in real time
-         ↓
-HIGH RISK ⚠ / MEDIUM RISK ⚡ / LOW RISK ✓ / INCONCLUSIVE ?
+```bash
+pip install -r requirements.txt
+cp .env.example .env          # GEMINI_API_KEY, ANAKIN_API_KEY
+streamlit run app.py          # "Try an example" works without keys (wording check only)
+pytest -q                     # 15 tests, no network
 ```
 
----
+API: `uvicorn leaseorleave.api:app --port 8000`, then
 
-## 🏗️ Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        USER BROWSER                         │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │  Next.js 16 Frontend (App Router)                    │   │
-│  │  • Input: URL / Phone / Address+Rent                 │   │
-│  │  • SSE stream → Evidence cards animate in live       │   │
-│  │  • Verdict stamp + Risk score bar                    │   │
-│  └────────────────────┬─────────────────────────────────┘   │
-└───────────────────────│─────────────────────────────────────┘
-                        │ POST /api/verify (SSE)
-┌───────────────────────▼─────────────────────────────────────┐
-│                   NEXT.JS API ROUTE                         │
-│              app/api/verify/route.ts                        │
-│         ReadableStream → text/event-stream                  │
-└───────────────────────┬─────────────────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────────────────┐
-│                  ORCHESTRATOR (lib/orchestrator.ts)         │
-│                                                             │
-│  Step 1: Gemini parses free-form input → ParsedInput        │
-│                                                             │
-│  Step 2–8: Parallel checks (Promise.allSettled) via SSE     │
-│  ┌────────────────┐  ┌─────────────────┐  ┌─────────────┐   │
-│  │ Anakin         │  │ Anakin Search   │  │ Anakin Search│   │
-│  │ Universal      │  │ API             │  │ API          │   │
-│  │ Scraper        │  │ → Open web      │  │ → 99acres    │   │
-│  │ (Scrapes the   │  │ scam/fraud      │  │ (site: search)│   │
-│  │  original URL) │  │ complaints      │  │              │   │
-│  └────────────────┘  └─────────────────┘  └─────────────┘   │
-│  ┌─────────────────────┐  ┌──────────────────────────────┐  │
-│  │ Anakin Search API   │  │ Anakin Search API            │  │
-│  │ → MagicBricks       │  │ → NoBroker, Housing, Square  │  │
-│  │ (site: search)      │  │   Yards (site: searches)     │  │
-│  └─────────────────────┘  └──────────────────────────────┘  │
-│  ┌─────────────────────┐                                    │
-│  │ Anakin Universal    │                                    │
-│  │ Scraper             │                                    │
-│  │ → Truecaller Search │                                    │
-│  └─────────────────────┘                                    │
-│                                                             │
-│  Step 9: Gemini Vision — photo duplication check            │
-│          (only if two candidate photo sets exist)           │
-│                                                             │
-│  Step 10: Gemini synthesizes all evidence → Verdict JSON    │
-└─────────────────────────────────────────────────────────────┘
-                        │
-        ┌───────────────┼───────────────┐
-        ▼               ▼               ▼
-┌──────────────┐ ┌────────────┐ ┌──────────────────┐
-│ Gemini AI    │ │ Anakin     │ │ Anakin Search    │
-│ (Google AI   │ │ Universal  │ │ API              │
-│  Studio)     │ │ Scraper    │ │                  │
-│              │ │            │ │ Used for Google  │
-│ • Input      │ │ Markdown   │ │ site: searches   │
-│   parsing    │ │ output,    │ │ to bypass portal │
-│ • Verdict    │ │ India      │ │ bot protections  │
-│   synthesis  │ │ proxies,   │ │ safely.          │
-│ • Photo      │ │ browser    │ │                  │
-│   comparison │ │ rendering  │ │                  │
-│              │ │ ON         │ │                  │
-│ ONLY LLM     │ │            │ │                  │
-│ IN THE APP   │ │            │ │                  │
-└──────────────┘ └────────────┘ └──────────────────┘
+```bash
+curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' \
+     -d '{"input": "2BHK Koramangala Rs 9000, pay token on GPay to hold, call 9876543210"}'
 ```
 
----
-
-## 🔑 Key Features
-
-### 1. 🛡 Real-Time Fraud Verdict
-Paste anything — a URL, a phone number, an address + rent — and get a structured verdict in under 15 seconds (thanks to parallel processing):
-
-- **HIGH RISK ⚠** — Strong evidence of fraud. Do not pay.
-- **MEDIUM RISK ⚡** — Suspicious signals. Proceed with extreme caution.
-- **LOW RISK ✓** — No red flags found across all sources checked.
-- **INCONCLUSIVE ?** — Not enough data. Report explains what's missing and why.
-
-### 2. 🔍 7-Source Parallel Verification
-
-We bypass the heavy bot protections (Cloudflare/Akamai) used by Indian portals by leveraging Anakin Search API for targeted Google `site:` searches instead of headless browsers. This makes the app **extremely fast and reliable**.
-
-| Check | How | Real? |
-|---|---|---|
-| **Read the listing page** | Anakin Universal Scraper — works on any URL (NoBroker, MagicBricks, Facebook) | ✅ Real |
-| **99acres cross-check** | Anakin Search API → `site:99acres.com` search to match phone numbers to active 99acres properties. | ✅ Real |
-| **MagicBricks cross-check** | Anakin Search API → `site:magicbricks.com` search to verify contact and property details. | ✅ Real |
-| **Square Yards (India)** | Anakin Search API → `site:squareyards.com` cross-reference. | ✅ Real |
-| **NoBroker cross-check** | Anakin Search API → `site:nobroker.in` cross-reference. | ✅ Real |
-| **Housing.com cross-check**| Anakin Search API → `site:housing.com` cross-reference. | ✅ Real |
-| **Open-web cross-reference**| Anakin Search API — searches the web for the phone number and address alongside scam complaint keywords. | ✅ Real |
-| **Truecaller phone lookup** | Anakin Universal Scraper → Scrapes the public Truecaller search page for spam flags. | ✅ Real |
-
-### 3. 📡 Live SSE Streaming
-Evidence cards stream to the frontend one by one as each check completes — not a blank loading screen. Users see real-time progress and can act on early results immediately.
-
-### 4. 🎨 Premium Dark UI
-Dark glassmorphism design with:
-- Status-colored card glows (🔴 flagged / 🟢 clear / 🟡 failed)
-- Shimmer skeleton loaders while parallel checks run
-- Animated verdict stamp with pulse effect for HIGH RISK
-- Risk score bar with smooth animation
-- Source badges showing exactly which tool produced each result
-
----
-
-## 🛠️ Technology Stack
-
-| Layer | Technology |
-|---|---|
-| **Framework** | Next.js 16.2 (App Router, Turbopack) |
-| **Language** | TypeScript (strict mode) |
-| **LLM** | Google Gemini 2.5 Flash via `@google/genai` — **only LLM used** |
-| **Web Scraping** | Anakin Universal Scraper (`POST /v1/url-scraper`) |
-| **Web Search** | Anakin Search API (`POST /v1/search`) |
-| **Streaming** | Server-Sent Events (SSE) — `text/event-stream` |
-| **Styling** | Vanilla CSS with custom design tokens, glassmorphism |
-| **Fonts** | Inter + IBM Plex Mono + Courier Prime (Google Fonts) |
-| **Deployment** | Vercel (Edge Network) |
-
-### API Architecture
+## Layout
 
 ```
-POST /api/verify   → SSE stream: parsed → evidence[] → verdict → done
-                     Calls: Gemini (parse) + Anakin Scraper 
-                          + Anakin Search + Gemini (verdict)
+leaseorleave/
+  signals.py    every rule and the scoring, pure functions
+  pipeline.py   parse input -> scrape -> concurrent checks -> verdict, as an async event stream
+  sources.py    Anakin URL scraper + search
+  llm.py        Gemini REST: field extraction, explanation
+  api.py        FastAPI SSE endpoint
+app.py          Streamlit UI
+tests/
 ```
----
 
-## 🏆 What Makes This Genuinely Different
+## Limits
 
-| Feature | NoBroker / 99acres / MagicBricks | LeaseOrLeave |
-|---|---|---|
-| Fraud detection | ❌ | ✅ Real-time, multi-source |
-| Cross-platform check | ❌ | ✅ Checks 5 major Indian portals concurrently |
-| Bot-bypass searches | ❌ | ✅ Uses Google `site:` searches to bypass Akamai/Cloudflare blocking |
-| Photo duplication check | ❌ | ✅ Gemini Vision |
-| AI verdict with evidence | ❌ | ✅ Gemini 2.5 Flash |
-| Honest about limitations | ❌ | ✅ Unavailable checks shown, not faked |
-| Works on any listing URL | Partial | ✅ Any URL — Anakin Universal Scraper |
-| Real-time streaming results | ❌ | ✅ SSE — cards appear as checks complete |
-
----
-
-## 📊 Market Impact
-
-- 🏙️ **30M+** urban renters in India
-- ⚠️ **2,000+** token scams reported monthly in metros (actual number 5–10× higher)
-- 💸 **₹3–10 crore** in fraud prevented monthly at scale
-- 📉 **₹15,000–₹50,000** average loss per victim — prevented per check
-
----
-
-## ✅ Honesty by Design
-
-LeaseOrLeave is built on a principle: **if a check can't be run for real, it is reported as unavailable — never faked.**
-
-Every evidence card carries a `source` label:
-
-| Badge | Meaning |
-|---|---|
-| `SCRAPER` | Anakin Universal Scraper fetched the page directly |
-| `SEARCH` | Anakin Search API queried the open web or ran a `site:` search |
-| `GEMINI VISION` | Gemini compared two photo sets directly |
-
-This matters for judges: *"How do we know it's not just a slide?"* — every card in the UI is the answer.
-
----
-
-## 👨‍💻 Local Setup
-
-1. Clone the repository
-2. `npm install`
-3. Create a `.env.local` file with:
-   ```env
-   GEMINI_API_KEY=your_key_here
-   ANAKIN_API_KEY=your_key_here
-   ```
-4. `npm run dev`
-
----
-
-## Links
-Live app: https://leaseorleave-m45x.vercel.app/
-Github: https://github.com/Aasritha6/leaseorleave
-
----
-
-*Made for the Anakin AI Hackathon 2026. Because finding a home shouldn't be a gamble.*
+It recognises known patterns; a careful scammer with a fair rent and a fresh number will
+pass. Rent comparison depends on how many prices the search snippets contain. Treat
+"low risk" as "nothing obvious", and never pay before seeing the flat and the owner's ID.

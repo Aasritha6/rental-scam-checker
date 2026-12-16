@@ -1,0 +1,32 @@
+"""FastAPI with a server-sent-events endpoint, so a client sees each check as it finishes.
+
+    uvicorn leaseorleave.api:app --port 8000
+    curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' -d '{"input": "..."}'
+"""
+from __future__ import annotations
+
+import json
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from leaseorleave.pipeline import verify
+
+load_dotenv()
+app = FastAPI(title="LeaseOrLeave")
+
+
+class VerifyIn(BaseModel):
+    input: str = Field(..., min_length=5, max_length=5000)
+
+
+@app.post("/api/verify")
+async def verify_endpoint(body: VerifyIn):
+    async def stream():
+        async for event in verify(body.input):
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        yield "data: {\"type\": \"done\"}\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
