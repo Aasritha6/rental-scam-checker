@@ -214,14 +214,17 @@ def find_phones(text: str) -> list[str]:
 COMPLAINT_RX = re.compile(r"\b(scam|scammer|fraud|fake|cheat(ed|ing)?|complaint|police|lost (my )?money)\b", re.I)
 
 
+def pages_with_phone(phone: str, pages: list[dict]) -> list[dict]:
+    return [p for p in pages if phone in find_phones(p.get("snippet", "") + " " + p.get("title", ""))]
+
+
 def complaint_signal(phone: str | None, pages: list[dict]) -> Signal | None:
     """pages: [{'url','title','snippet'}]. Fires only if the same snippet mentions
     the phone number AND scam words, not just one of them."""
     if not phone:
         return None
-    hits = [p for p in pages
-            if phone in (normalize_phone(x) for x in PHONE_RX.findall(p.get("snippet", "") + " " + p.get("title", "")))
-            and COMPLAINT_RX.search(p.get("snippet", "") + " " + p.get("title", ""))]
+    hits = [p for p in pages_with_phone(phone, pages)
+            if COMPLAINT_RX.search(p.get("snippet", "") + " " + p.get("title", ""))]
     if hits:
         return Signal("phone_complaints", 40, f"This number appears next to scam/fraud complaints on {len(hits)} page(s).")
     return None
@@ -232,7 +235,7 @@ def reuse_signal(phone: str | None, listings: list[dict]) -> Signal | None:
     broker, sometimes a scammer cloning listings. Weak on its own."""
     if not phone:
         return None
-    hits = [p for p in listings if phone in find_phones(p.get("snippet", "") + " " + p.get("title", ""))]
+    hits = pages_with_phone(phone, listings)
     if len(hits) >= 4:
         return Signal("phone_reused", 10, f"This number is on {len(hits)} different listings.")
     return None

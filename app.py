@@ -15,7 +15,7 @@ st.markdown(
     .block-container{padding-top:2.2rem;max-width:760px}
     .pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.78rem;margin-left:6px}
     .ok{background:#e7f3ec;color:#1f6b45}.flagged{background:#fbe9e7;color:#a33b2f}
-    .failed,.skipped{background:#f0f0f0;color:#666}
+    .no,.skipped{background:#f0f0f0;color:#666}
     .verdict{padding:14px 16px;border-radius:8px;margin:8px 0 4px}
     .HIGH_RISK{background:#fbe9e7;border-left:4px solid #a33b2f}
     .MEDIUM_RISK{background:#fff4e0;border-left:4px solid #b7791f}
