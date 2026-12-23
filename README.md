@@ -1,8 +1,12 @@
 # LeaseOrLeave
 
 Checks an Indian rental listing for the usual scam signs before you pay a token deposit.
-Paste a listing link, the owner's phone number, or the WhatsApp message they sent you.
 
+![The built-in example, run without API keys](docs/screenshot.png)
+
+*The built-in example, run without API keys: only the wording check has data.*
+
+Paste a listing link, the owner's phone number, or the WhatsApp message they sent you.
 Started at the Anakin AI Hackathon 2026 (first version in Next.js, live at
 https://leaseorleave-m45x.vercel.app/). This version is Python.
 
@@ -18,8 +22,8 @@ the number goes dead.
 
 | check | how | weight |
 |-------|-----|-------:|
-| Listing wording | regex rules for the scripts above: pay before visit, token to hold, UPI advance, defence-officer transfer, keys by courier, owner abroad, urgency | 10-35 each |
-| Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls rupee amounts from the results, compares with the median (needs at least 3) | 12 if 25-40% below, 30 if more |
+| Listing wording | regex rules in English and romanised Hindi: pay before visit, token to hold, gate-pass fee, visit charge, QR-code "refund", defence-officer transfer, keys by courier, owner abroad, urgency and a few more. Warnings such as "never pay before visiting" are recognised and ignored | 10-35 each |
+| Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls the rents (not the deposits) from the results, compares with the median (needs at least 3) | 12 if 25-40% below, 30 if more |
 | Complaints about the number | web search for the number with scam/fraud words; only counts a page if the number and the complaint are in the same snippet | 40 |
 | Copied description | exact-phrase search for a distinctive sentence from the description; the same text elsewhere with a *different* number is a cloned listing | 35 (8 if same number) |
 | Number on other listings | the same number on 4+ listings | 10 |
@@ -27,23 +31,19 @@ the number goes dead.
 
 **Verdict:** the weights of every signal that fired are added up (capped at 100).
 50+ is high risk, 20+ is medium. Below that it's low risk only if at least two checks
-actually completed; otherwise it says *inconclusive* rather than giving a false all-clear.
-
-The score is decided by these rules, not by the LLM. Gemini does two small jobs: pulling
-rent/locality/BHK out of free text when regexes can't, and writing a short explanation of
-a verdict that's already been decided. If Gemini is down, you still get the verdict.
-
-The web checks run concurrently (`asyncio.as_completed`), and each result is shown as soon
-as it arrives, in the Streamlit UI or over server-sent events from the API.
+found something to look at. A check that times out or finds no page about the number is
+marked "no data" and doesn't count. Otherwise it says *inconclusive* rather than giving a false all-clear.
 
 ## Run
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # GEMINI_API_KEY, ANAKIN_API_KEY
 streamlit run app.py          # "Try an example" works without keys (wording check only)
-pytest -q                     # 15 tests, no network
 ```
+
+For the web checks and the written explanation, run `cp .env.example .env` and fill in
+`ANAKIN_API_KEY` and `GEMINI_API_KEY`. Tests: `pytest -q` (no keys, no network).
 
 API: `uvicorn leaseorleave.api:app --port 8000`, then
 
@@ -52,7 +52,40 @@ curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' \
      -d '{"input": "2BHK Koramangala Rs 9000, pay token on GPay to hold, call 9876543210"}'
 ```
 
-## Layout
+The API takes at most 5,000 characters per message and 10 checks a minute per IP address.
+The Streamlit app allows 20 checks a minute in total.
+
+## Results
+
+How well the wording rules alone separate scam messages from genuine ones. A message counts
+as flagged at a risk of 20 or more. **All 140 messages are synthetic**: they were invented for
+this project, not collected from real chats, so these numbers don't say how the rules do on
+real messages. Half of each set is scams, which is far more than in real life.
+
+| set | rules | precision | recall | scams caught | genuine flagged |
+|-----|-------|----------:|-------:|-------------:|----------------:|
+| dev (70) | original | 0.50 | 0.23 | 8/35 | 8/35 |
+| dev (70) | current | 1.00 | 1.00 | 35/35 | 0/35 |
+| **test (70)** | original | 0.29 | 0.06 | 2/35 | 5/35 |
+| **test (70)** | current | **0.93** | **0.40** | 14/35 | 1/35 |
+
+The rules were written against the dev set, so its perfect score means nothing by itself. The
+test set was committed before the current rules were written, and the rules haven't been changed
+since it was scored. Both sets were made up in one go, so even the test score is probably
+optimistic. The gap is the main weakness of regex rules: they rarely raise a false
+alarm, but they miss a scam that is worded in a new way.
+
+Reproduce with `python eval/evaluate.py`. The messages are in `eval/dev.csv` and `eval/test.csv`;
+the `source` column says `synthetic` for every row.
+
+## How it works
+
+The score is decided by these rules, not by the LLM. Gemini does two small jobs: pulling
+rent/locality/BHK out of free text when regexes can't, and writing a short explanation of
+a verdict that's already been decided. If Gemini is down, you still get the verdict.
+
+The web checks run concurrently (`asyncio.as_completed`), and each result is shown as soon
+as it arrives, in the Streamlit UI or over server-sent events from the API.
 
 ```
 leaseorleave/
@@ -60,13 +93,21 @@ leaseorleave/
   pipeline.py   parse input -> scrape -> concurrent checks -> verdict, as an async event stream
   sources.py    Anakin URL scraper + search
   llm.py        Gemini REST: field extraction, explanation
+  limits.py     rate limit and input length cap
   api.py        FastAPI SSE endpoint
 app.py          Streamlit UI
+eval/           labelled messages and the script that measures the rules
 tests/
 ```
 
-## Limits
+## Known limits
 
-It recognises known patterns; a careful scammer with a fair rent and a fresh number will
-pass. Rent comparison depends on how many prices the search snippets contain. Treat
-"low risk" as "nothing obvious", and never pay before seeing the flat and the owner's ID.
+- On the synthetic test set the wording rules missed 21 of 35 scams. Treat "low risk" as
+  "nothing obvious", and never pay before seeing the flat and the owner's ID.
+- Hindi is only understood in Latin letters, and only for a few phrases. Other languages aren't covered.
+- A careful scammer with a fair rent and a fresh number will pass.
+- The copied-description check trusts the search engine's phrase match; it doesn't compare the
+  text itself, so a loose match can raise a false alarm.
+- Rent comparison depends on how many prices the search snippets contain.
+- Rate limits are kept in memory: they reset on restart, and behind a proxy all visitors can
+  look like one IP address.
