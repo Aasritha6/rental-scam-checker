@@ -1,0 +1,71 @@
+id,label,source,language,kind,text
+test-001,scam,synthetic,en,army,"Hello sir, I am serving in Indian Army and presently on duty at the border. My flat in Baner is vacant. My unit clerk will handle everything, you only have to send one month rent to army account and collect the key from the parcel office."
+test-002,scam,synthetic,en,army,"Myself CISF jawan, got sudden posting to Srinagar. Flat is empty from 1st. Because of duty I cannot come, so kindly do the advance online and I will release the flat in your name."
+test-003,scam,synthetic,en,abroad,I currently live in Toronto with my wife and we could not find anybody to look after the apartment in Indiranagar. We will post the keys to you by DHL once the first month and deposit reach us.
+test-004,scam,synthetic,en,abroad,I'm settled in Dubai so cannot show you the property personally. You can see it from outside. Once you make the payment the agency will hand over the documents and keys.
+test-005,scam,synthetic,en,token_hold,"Many calls are coming since morning. If you are serious, send 3000 now and I will stop showing the flat to others. It will be adjusted in the rent."
+test-006,scam,synthetic,en,token_hold,"Rs 7500 refundable to block the 2BHK till Sunday. No refund issue madam, 100% safe, send on this number and share screenshot."
+test-007,scam,synthetic,en,token_hold,"To remove the ad from the website I need a small confirmation amount of Rs 2,000 from your side. Visit can be done tomorrow after that."
+test-008,scam,synthetic,en,gate_pass,"Sir society is very strict. For entry you must make a visitor card, it costs 2150 and is fully refundable when you come. Pay online and I will send the card on WhatsApp."
+test-009,scam,synthetic,en,gate_pass,"Before coming please take the gate pass from our security office. Charge is Rs 1,999, it will be returned at the time of visit."
+test-010,scam,synthetic,en,gate_pass,"Gatepass is compulsory for flat visit. Kindly pay 2500 to the society manager on PhonePe, he will generate your pass in 5 minutes."
+test-011,scam,synthetic,en,visit_fee,"Our executive will take you to 5 flats. Site visit fee 999 to be paid online in advance, adjustable against brokerage."
+test-012,scam,synthetic,en,visit_fee,Owner has had many time-wasters so he takes Rs 1500 as appointment fee. You get it back when you reach the flat.
+test-013,scam,synthetic,en,visit_fee,Property showing charges are 500 per person. Pay first and then location will be shared.
+test-014,scam,synthetic,en,qr_refund,"I have sent you a QR code for returning your 5000. Open PhonePe, scan it and put your PIN, amount will be credited to you."
+test-015,scam,synthetic,en,qr_refund,"I will pay the deposit for your flat from my office account. You will get a request in GPay, just approve it and enter UPI PIN to receive the money."
+test-016,scam,synthetic,en,qr_refund,"Sir the payment got stuck. Please send 1 rupee to check and then accept the collect request, your full deposit will come back."
+test-017,scam,synthetic,en,membership,"Congratulations, you are shortlisted for the 1BHK in Powai. Pay registration charge of Rs 1,499 to get the owner's contact number."
+test-018,scam,synthetic,en,membership,Buy our premium plan for 2499 and get direct owner numbers. Money back guaranteed if you do not get a flat in 7 days. Offer closes tonight.
+test-019,scam,synthetic,en,paperwork,"Your rent agreement is ready. Kindly pay Rs 3,200 stamp duty and lawyer fee today so I can courier the agreement and keys to your address."
+test-020,scam,synthetic,en,paperwork,"Police verification must be completed before I can show the flat. Send Aadhaar photo, PAN and Rs 1,100 processing fee."
+test-021,scam,synthetic,en,link,"Please complete the booking on this Airbnb link, they keep your money safe until you move in. I cannot do a direct visit as I am travelling."
+test-022,scam,synthetic,en,link,Install AnyDesk so that I can help you fill the tenant form and complete the payment of the holding amount.
+test-023,scam,synthetic,en,subtle,Fully furnished 3BHK sea view in Bandra only 18000. I am out of station so video tour only. Transfer deposit and flat is yours.
+test-024,scam,synthetic,en,subtle,"No need to visit, photos are 100% real. Just pay the first month and I will send the location of the key box."
+test-025,scam,synthetic,hinglish,army,"Main fauj mein hoon, abhi posting Leh mein hai. Flat khali hai, aap advance bhej do, chaabi mera aadmi de dega."
+test-026,scam,synthetic,hinglish,token_hold,"Bhaiya bahut log line mein hain. Aap 2000 bhej do toh main flat aapke liye rok dunga, baaki paisa shifting ke time."
+test-027,scam,synthetic,hinglish,token_hold,"Token daal dijiye abhi, warna kal subah doosri party ko de denge. Dekhna baad mein aaram se."
+test-028,scam,synthetic,hinglish,gate_pass,"Society mein entry ke liye gate pass banega, 2200 lagega. Paisa visit ke baad wapas mil jayega."
+test-029,scam,synthetic,hinglish,gate_pass,"Madam gate pass ka paisa pehle online karna padega, tabhi guard andar aane dega."
+test-030,scam,synthetic,hinglish,visit_fee,"Flat dikhane ka 500 charge hai, pehle Paytm karo phir address bhejta hoon."
+test-031,scam,synthetic,hinglish,qr_refund,"Aapka paisa wapas karna hai, QR scan karo aur PIN daalo, turant account mein aa jayega."
+test-032,scam,synthetic,hinglish,abroad,"Main abhi Canada mein hoon, flat mera khali pada hai. Deposit transfer kar do, chabi courier se aa jayegi."
+test-033,scam,synthetic,hinglish,paperwork,"Agreement banwane ke liye 1500 bhejo, uske baad hi owner ka number milega."
+test-034,scam,synthetic,hinglish,subtle,"Visit ki zaroorat nahi hai, video dekh lo. Aaj hi payment kar do, kal shift ho jao."
+test-035,scam,synthetic,hinglish,membership,"1200 registration fees jama karo, 10 flat ke owner number turant milenge."
+test-036,genuine,synthetic,en,warning,Please do not send money to anyone claiming to be me. I never ask for a token before you have seen the flat.
+test-037,genuine,synthetic,en,warning,"Beware of people posing as army officers and asking for advance. Our office is on the main road, come and see the flat first."
+test-038,genuine,synthetic,en,warning,"Fraud alert from the society: nobody will ever charge you for a gate pass. Entry for flat visits is free, just show your ID."
+test-039,genuine,synthetic,en,warning,"Never scan a QR code to receive money. If somebody asks you for this for our flat, call me on the number at the gate."
+test-040,genuine,synthetic,en,warning,We don't charge any visiting fee or registration fee. Brokerage is one month only after the agreement is signed.
+test-041,genuine,synthetic,en,deposit,"2BHK in Wakad, rent 24,000 plus 2,500 maintenance. Deposit 75,000 payable at the time of agreement. Visit any day after 6 pm."
+test-042,genuine,synthetic,en,deposit,"Rent is Rs 32,000 and security deposit is 5 months as is usual in this area. Slightly negotiable for families. Come on Saturday and have a look."
+test-043,genuine,synthetic,en,deposit,"Hi, good to meet you both yesterday. If you want to go ahead, you can transfer the token of 10,000 to the account in the draft agreement and we sign on Sunday."
+test-044,genuine,synthetic,en,deposit,"Since you liked the flat, please pay the deposit by cheque or UPI when we sign the agreement at the registrar on Monday."
+test-045,genuine,synthetic,en,deposit,"Deposit 1 lakh, rent 28k, lock-in 11 months. Bank transfer after registration of the agreement. Owner and I will both be present."
+test-046,genuine,synthetic,en,army,"I am a retired army officer living on the ground floor. The first floor is for rent, you can drop in any evening and I will show you around."
+test-047,genuine,synthetic,en,army,"The flat is close to the Air Force station and many defence families live in the lane. Quiet area, 2 parkings."
+test-048,genuine,synthetic,en,army,Tenant is moving out as he is in the navy and has been transferred. You can visit from 10 to 5 while he packs.
+test-049,genuine,synthetic,en,abroad,Owner is in the US but his mother lives next door and will show you the house. She has the papers as well.
+test-050,genuine,synthetic,en,abroad,"My brother is abroad, so I take care of his flat with a power of attorney. We can meet at the flat this weekend and I will bring the originals."
+test-051,genuine,synthetic,en,keys,"Keys are with the watchman, Tower B. Ring me when you arrive and he will open the flat for you."
+test-052,genuine,synthetic,en,keys,"I will send the keys with my son at 11, he will meet you at the gate and show the flat."
+test-053,genuine,synthetic,en,visit,"Visits are by appointment only, Saturday 11 to 2. There are other people coming to see it, so please be on time."
+test-054,genuine,synthetic,en,visit,"Three families are coming tomorrow, but no hurry from my side. See the flat, talk to the neighbours and decide."
+test-055,genuine,synthetic,en,visit,Security will ask you to scan the visitor QR at the gate. It only takes your name and vehicle number.
+test-056,genuine,synthetic,en,visit,The guard makes a gate pass for every visitor. Tell him flat 302 and he will call me.
+test-057,genuine,synthetic,en,existing,Reminder: rent for this month is due on the 5th. You can send it on GPay as usual. Plumber will come on Thursday.
+test-058,genuine,synthetic,en,existing,"I have returned your deposit of 60,000 after deducting painting charges of 4,000. Please check your bank account and confirm."
+test-059,genuine,synthetic,en,listing,"Semi furnished 1BHK near Whitefield metro, 3rd floor with lift, 21,000 rent, bachelors allowed, available from 1st. No brokerage."
+test-060,genuine,synthetic,en,listing,"PG for girls in Kota, single and double sharing, food included. 9,500 per month, first month payable on the day you move in."
+test-061,genuine,synthetic,en,listing,"Independent house, 2 bedrooms, borewell and Cauvery water, covered car parking. Only vegetarians. Call after 7 pm to fix a time to see it."
+test-062,genuine,synthetic,en,query,Is the 3BHK still available? We are a family of four and would like to see it on Sunday before talking about the advance.
+test-063,genuine,synthetic,en,query,Can I pay half the deposit now that we have signed and the other half when I get the keys on the 1st?
+test-064,genuine,synthetic,hinglish,warning,"Bhai kisi ko bhi flat dekhe bina paisa mat bhejna, aajkal bahut fraud chal raha hai."
+test-065,genuine,synthetic,hinglish,warning,"Gate pass ke naam par koi paisa maange toh mat dena, hamari society mein entry free hai."
+test-066,genuine,synthetic,hinglish,deposit,"Rent 15000 hai aur deposit 30000. Pehle aake flat dekh lo, pasand aaye toh agreement ke din de dena."
+test-067,genuine,synthetic,hinglish,visit,"Kal shaam 5 baje aa jao, main flat par hi milunga. Chabi mere paas hai."
+test-068,genuine,synthetic,hinglish,visit,"Flat dekhne ka koi charge nahi hai, Sunday ko family ke saath aa jaiye."
+test-069,genuine,synthetic,hinglish,army,"Papa army se retire hue hain, hum upar wale floor pe rehte hain. Neeche ka floor kiraye par dena hai, kabhi bhi aake dekh lo."
+test-070,genuine,synthetic,hinglish,existing,"Is mahine ka rent aaj GPay kar diya hai, screenshot bhej raha hoon. Geyser theek karwa dijiye."

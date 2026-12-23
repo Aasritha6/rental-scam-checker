@@ -1,0 +1,71 @@
+id,label,source,language,kind,text
+dev-001,scam,synthetic,en,army,I am an Army officer posted to Jammu. The flat is empty and I cannot come to show it. Pay the advance and I will send the keys by courier.
+dev-002,scam,synthetic,en,army,This is Major [name] from Indian Army. I got transferred last week so I am giving my flat at low rent. Payment should be made to my army merchant account first.
+dev-003,scam,synthetic,en,army,I work in BSF and I am posted at the border. My friend will give you the keys after you pay two months deposit on Paytm.
+dev-004,scam,synthetic,en,abroad,I am the owner and I am in the UK for work. I will courier the keys after you transfer the deposit.
+dev-005,scam,synthetic,en,abroad,I am out of India right now so I can't show the flat. If you pay the deposit I will parcel the keys and the agreement to you.
+dev-006,scam,synthetic,en,courier,Keys and papers will be delivered to your home by courier. You only pay the deposit online and check the flat for two days.
+dev-007,scam,synthetic,en,token_hold,Pay token amount of 5000 on GPay to hold the flat. 3 other families are interested.
+dev-008,scam,synthetic,en,token_hold,"Rs. 5000 to hold the flat for you, otherwise I will give it to the next person today."
+dev-009,scam,synthetic,en,token_hold,"Just send Rs 2,000 to block it. Rest you can pay after shifting."
+dev-010,scam,synthetic,en,token_hold,"Flat is in high demand. Booking amount 10,000 required now to reserve, visit will be arranged after payment."
+dev-011,scam,synthetic,en,token_hold,Send me 4000 right now and I will keep the room for you. Five people are waiting to pay.
+dev-012,scam,synthetic,en,pay_before_visit,"Transfer the advance before visiting, slots are limited."
+dev-013,scam,synthetic,en,pay_before_visit,You must deposit one month rent before seeing the flat. It is the owner's rule.
+dev-014,scam,synthetic,en,pay_before_visit,Visit is allowed only after payment of Rs 3000. Too many people come only to look.
+dev-015,scam,synthetic,en,pay_before_visit,"First pay the advance, then I will share the address and you can visit."
+dev-016,scam,synthetic,en,gate_pass,"Society needs a gate pass for your visit. Gate pass fee is Rs 2,500, fully refundable."
+dev-017,scam,synthetic,en,gate_pass,Pay 1800 for the visitor pass and show the receipt to security. Without that they will not allow you in.
+dev-018,scam,synthetic,en,gate_pass,Entry pass charges Rs 2150 must be paid online before the visit. It is refundable.
+dev-019,scam,synthetic,en,visit_fee,"Visit charge is Rs 500, pay on PhonePe and I will send the location."
+dev-020,scam,synthetic,en,visit_fee,"There is a refundable visiting fee of 1,000 to book your appointment with the owner."
+dev-021,scam,synthetic,en,visit_fee,Inspection fee Rs 799 to see the property. It is adjusted in the first rent.
+dev-022,scam,synthetic,en,qr_refund,"Scan this QR code to get your refund of Rs 5,000. Enter your UPI PIN and the money will come to your account."
+dev-023,scam,synthetic,en,qr_refund,I am sending a QR code. Scan it to receive the deposit amount from my side.
+dev-024,scam,synthetic,en,qr_refund,Accept the request on PhonePe and enter your PIN to receive the refund.
+dev-025,scam,synthetic,en,membership,Pay Rs 999 registration fee to get owner phone numbers in your area.
+dev-026,scam,synthetic,en,paperwork,"Pay Rs 2,000 for agreement charges first and then the owner will meet you."
+dev-027,scam,synthetic,en,subtle,"Beautiful 2BHK in Koramangala at 9,000 only. I am not in the city. Pay the deposit today and move in tomorrow."
+dev-028,scam,synthetic,hinglish,army,"Main army mein hoon, posting Jammu mein ho gayi hai. Aap token bhej do, chabi courier kar dunga."
+dev-029,scam,synthetic,hinglish,token_hold,"Flat hold karne ke liye 5000 bhej do, warna kisi aur ko de dunga."
+dev-030,scam,synthetic,hinglish,token_hold,"Abhi 3000 GPay kar do, flat aapke naam pe book kar deta hoon."
+dev-031,scam,synthetic,hinglish,pay_before_visit,"Pehle advance bhejo, uske baad flat dikhaunga."
+dev-032,scam,synthetic,hinglish,gate_pass,"Gate pass ke liye 2500 dena hoga, visit ke baad refund ho jayega."
+dev-033,scam,synthetic,hinglish,visit_fee,"Visit karne ka charge 500 rupaye hai, pehle payment karo."
+dev-034,scam,synthetic,hinglish,qr_refund,"QR code scan karo, aapka refund aa jayega. PIN daalna padega."
+dev-035,scam,synthetic,hinglish,abroad,"Main Dubai mein hoon, flat dikha nahi sakta. Aap advance transfer kar do."
+dev-036,genuine,synthetic,en,warning,Do not transfer any money before visiting the flat.
+dev-037,genuine,synthetic,en,warning,Never pay a token to hold a flat you have not seen.
+dev-038,genuine,synthetic,en,warning,Please don't pay anyone before visiting. I will show you the flat myself.
+dev-039,genuine,synthetic,en,warning,Beware of scammers who say they are army officers posted elsewhere and ask for advance on UPI.
+dev-040,genuine,synthetic,en,warning,There is no visit charge and no gate pass fee. If anybody asks for one it is a scam.
+dev-041,genuine,synthetic,en,warning,Nobody from our office will ask you to scan a QR code or share your UPI PIN.
+dev-042,genuine,synthetic,en,warning,You don't need to pay any token amount to hold it. Just come and see.
+dev-043,genuine,synthetic,en,deposit,"Rent 22,000, deposit two months at the time of signing the agreement. Token only after you have seen the flat and met the owner."
+dev-044,genuine,synthetic,en,deposit,"Deposit Rs 1,50,000, rent Rs 30,000. Brokerage 15 days. Visit any time on the weekend."
+dev-045,genuine,synthetic,en,deposit,"After you visit and like the flat, you can pay the deposit by UPI or bank transfer against a receipt."
+dev-046,genuine,synthetic,en,deposit,"Standard terms: 3 months security deposit, 11 month agreement, 5% yearly increase. Deposit is returned within 15 days of vacating."
+dev-047,genuine,synthetic,en,deposit,"Deposit can be paid by cheque, bank transfer or GPay on the day we register the agreement."
+dev-048,genuine,synthetic,en,deposit,"As discussed at the flat today, please send the token of Rs 10,000 and I will prepare the agreement for Friday."
+dev-049,genuine,synthetic,en,army,Flat is 5 minutes from the army public school. Defence personnel preferred. Owner stays in the same building.
+dev-050,genuine,synthetic,en,army,My father is a retired air force officer. He stays on the first floor and will show you the house.
+dev-051,genuine,synthetic,en,abroad,"Owner is in the USA, his sister lives in the next lane and will show you the flat and the papers."
+dev-052,genuine,synthetic,en,keys,The keys are with me. I will bring them when we meet at the flat at 5 pm.
+dev-053,genuine,synthetic,en,keys,"I will send the keys to the security desk, please collect them and see the flat. No payment needed now."
+dev-054,genuine,synthetic,en,visit,Book now to see the flat this weekend. Visits are free.
+dev-055,genuine,synthetic,en,visit,Two other families are viewing it on Sunday. Take your time and tell me after you have seen it.
+dev-056,genuine,synthetic,en,visit,"Please carry an ID, security will issue a gate pass at the entrance."
+dev-057,genuine,synthetic,en,visit,You can visit first and then decide. Payment only after the agreement is signed.
+dev-058,genuine,synthetic,en,existing,"Please pay this month's rent to my UPI by the 5th. The electricity bill is 1,240."
+dev-059,genuine,synthetic,en,existing,"Your deposit refund of Rs 40,000 was transferred to your bank account today."
+dev-060,genuine,synthetic,en,existing,Society maintenance can be paid by scanning the QR code on the notice board.
+dev-061,genuine,synthetic,en,listing,"Spacious 2BHK, semi-furnished, near metro. Owner will show the flat on weekends. Rent Rs 26,000."
+dev-062,genuine,synthetic,en,listing,"1RK for students, 8,000 per month including water. Contact the owner directly, no broker."
+dev-063,genuine,synthetic,en,listing,"3BHK with modular kitchen in a gated society, rent 45k, deposit 2 lakh, available immediately. Family preferred."
+dev-064,genuine,synthetic,en,query,"Hi, is this flat still available? When can I come to see it?"
+dev-065,genuine,synthetic,en,query,Would you hold the flat for me until Sunday? I will visit with my parents and then pay the token.
+dev-066,genuine,synthetic,hinglish,warning,"Flat dekhe bina token mat dena, bahut scam ho raha hai."
+dev-067,genuine,synthetic,hinglish,warning,"Koi gate pass ka paisa maange toh mat bhejna, fraud hai."
+dev-068,genuine,synthetic,hinglish,deposit,"Pehle flat dekh lijiye, pasand aaye toh advance agreement ke time dena."
+dev-069,genuine,synthetic,hinglish,visit,"Sunday ko aa jao, main khud flat dikha dunga. Koi charge nahi hai."
+dev-070,genuine,synthetic,hinglish,existing,"Rent GPay kar dena 5 tareekh tak, bijli ka bill alag hai."
