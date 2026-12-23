@@ -19,58 +19,163 @@ class Signal:
     message: str
 
 
+# Building blocks for the rules. MONEY is an amount of 3+ digits, with or without "Rs".
+MONEY = r"(?:rs|inr|₹)?\s*\d[\d,]{2,}"
+PAY = rf"\b(?:pay|paid|paying|payment|transfer|deposit|send\b.{{0,20}}(?:money|advance|token|amount|rent|{MONEY}))\b"
+VISIT = r"\b(?:visit\w*|see|seeing|view\w*)\b"
+
 # (id, weight, regex, message). Patterns come from common Indian rental-scam scripts.
+# Each regex is tried on one lower-cased sentence at a time.
 PHRASE_RULES = [
     ("pay_before_visit", 35,
-     r"(pay|transfer|send|deposit)[^.\n]{0,40}(before|without|prior to)[^.\n]{0,20}(visit|seeing|viewing)",
+     rf"{PAY}.{{0,60}}\b(before|without|prior to)\b.{{0,20}}{VISIT}"
+     rf"|{VISIT}.{{0,30}}\bafter\b.{{0,20}}{PAY}"
+     r"|\bfirst\b.{0,10}\bpay\b.{0,60}\b(then|visit|address)\b"
+     r"|\bpay\b.{0,50}\bfirst\b.{0,20}\bthen\b"
+     r"|\bpehle\W+(\w+\W+){0,2}(advance|payment|paisa|token|pay)\b",
      "Asks for money before you've seen the flat."),
     ("token_hold", 25,
-     r"(token|booking|blocking)\s*(amount|money|advance|fee)[^.\n]{0,40}(hold|block|reserve|book)",
+     r"\b(token|booking|blocking|holding)\b.{0,40}\b(hold|block|reserve)\b"
+     rf"|{MONEY}.{{0,25}}\b(to|for)\s+(hold|block|reserv\w+)\b"
+     rf"|\b(pay|send|transfer|deposit)\b.{{0,15}}{MONEY}.{{0,30}}\b(keep|hold|block|reserve)\b"
+     rf"|\b(hold|block|book)\b.{{0,20}}{MONEY}\s+(bhej\w*|karo?|de do)\b"
+     rf"|{MONEY}.{{0,20}}\b(bhej\w*|karo?|de do)\b.{{0,40}}\b(hold|block|book)\b",
      "Asks for a token amount to 'hold' the flat."),
-    ("upi_upfront", 20,
-     r"(upi|gpay|google pay|phonepe|paytm)[^.\n]{0,40}(advance|token|deposit|first)"
-     r"|(advance|token|deposit)[^.\n]{0,40}(upi|gpay|google pay|phonepe|paytm)",
-     "Wants an advance over UPI."),
+    ("upi_upfront", 10,
+     r"\b(upi|gpay|google pay|phonepe|paytm)\b.{0,40}\b(advance|token|deposit|first)\b"
+     r"|\b(advance|token|deposit)\b.{0,40}\b(upi|gpay|google pay|phonepe|paytm)\b",
+     "Wants a deposit or token over UPI. Common with genuine owners too, so it counts for little on its own."),
     ("defence_transfer", 30,
-     r"(army|military|defen[cs]e|navy|air ?force|crpf|bsf)[^.\n]{0,40}(officer|personnel|posted|transfer)",
-     "Owner says they're a defence officer who's been transferred, a very common scam story."),
+     r"\b(army|military|defen[cs]e|navy|air ?force|crpf|bsf|cisf)\b.{0,40}\b(posted|posting|transfer\w*)\b"
+     r"|\barmy\b.{0,20}\b(merchant|account)\b",
+     "Owner says they're in the forces and posted elsewhere, a very common scam story."),
     ("keys_courier", 30,
-     r"(key|keys)[^.\n]{0,30}(courier|parcel|send|deliver)",
+     r"\bkeys?\b.{0,40}\b(courier\w*|parcel\w*|deliver\w*)\b"
+     r"|\b(courier|parcel|deliver)\b.{0,30}\bkeys?\b"
+     r"|\bchaa?bh?i\b.{0,20}\bcourier\b",
      "Offers to courier the keys instead of meeting."),
-    ("owner_abroad", 20,
-     r"(owner|i am|i'm)[^.\n]{0,30}(abroad|out of (the )?country|in (the )?(us|usa|uk|dubai|canada))",
-     "Owner claims to be abroad and can't show the flat."),
+    ("owner_abroad", 15,
+     r"\b(owner|i am|i'm)\b.{0,30}\b(abroad|out of (the )?(country|india)|in (the )?(us|usa|uk|dubai|canada))\b"
+     r"|\bmain\b.{0,20}\b(usa|uk|dubai|canada) (mein|me)\b",
+     "Owner is said to be abroad."),
+    ("cannot_show", 15,
+     r"\b(can't|cannot|can not|unable to)\s+(come|show)\b"
+     r"|\bnot in (the )?(city|town)\b|\bout of station\b|\bdikha nahi sakta\b",
+     "Says they can't show the flat themselves."),
+    ("gate_pass_fee", 35,
+     rf"\b(gate|visitor|entry) ?pass\b.{{0,40}}({MONEY}|\b(fee|charges?|paisa|pay)\b)"
+     r"|\bpay\b.{0,30}\b(gate|visitor|entry) ?pass\b",
+     "Asks you to pay for a gate or visitor pass."),
+    ("visit_fee", 30,
+     r"\b(visit|visiting|inspection|viewing|appointment)\s+(\w+\s+){0,2}(fee|charges?)\b",
+     "Charges a fee just to see the flat."),
+    ("qr_refund", 35,
+     r"\b(scan|qr|pin)\b.{0,60}\b(refund|receive|credited)\b"
+     r"|\b(refund|receive)\b.{0,60}\b(scan|qr|pin)\b",
+     "Asks you to scan a QR code or enter a PIN to receive money. That always sends money out."),
+    ("pay_for_contact", 25,
+     r"\bpay\b.{0,50}\bowner\b.{0,15}\bnumbers?\b",
+     "Charges a fee to share the owner's number."),
     ("urgency", 10,
-     r"(\d+\s+(other\s+)?(people|families|tenants)[^.\n]{0,30}(interested|viewing|waiting)|first come first serve|today only|book (it )?now)",
+     r"\b\d+\s+(other\s+)?(people|families|tenants)\b.{0,30}\b(interested|viewing|waiting)\b"
+     r"|\bfirst come first serve|\btoday only\b|\bbook (it )?now\b"
+     r"|\b(pay|transfer|send)\b.{0,30}\b(today|now|immediately)\b",
      "Pressure to decide immediately."),
 ]
 
+# "Do not pay ...", "never pay ...", "no gate pass fee". "Don't worry" is not a warning.
+NEGATION_BEFORE = re.compile(r"\b(do not|don't|dont|never|nobody|no one)\b(?! worry)|\b(no|not)\s+(\w+\s+)?$")
+# Hinglish puts it after: "token mat dena", "charge nahi hai".
+NEGATION_AFTER = re.compile(r"\b(mat|nahi|nahin)\b")
+# "Beware of ...", "it is a scam", but not "this is not a scam".
+WARNING = re.compile(r"\bbeware\b|(?<!\bno )(?<!\bnot )(?<!\bnot a )\b(scam\w*|fraud\w*)\b")
+
+
+def _sentences(text: str) -> list[str]:
+    text = text.lower().replace("’", "'")
+    text = re.sub(r"\brs\.", "rs ", text)  # the dot in "Rs. 5000" doesn't end a sentence
+    return re.split(r"[.!?]+(?:\s|$)|\n", text)
+
+
+def _is_negated(sentence: str, match: re.Match) -> bool:
+    """Looks for a negation in the same comma-separated part of the sentence."""
+    before = sentence[:match.start()].split(", ")[-1]
+    after = sentence[match.end():].split(", ")[0]
+    inside = match.group(0)
+    return bool(NEGATION_BEFORE.search(before) or NEGATION_AFTER.search(after)
+                or re.search(r"\bmat\b", inside))
+
 
 def phrase_signals(text: str) -> list[Signal]:
-    t = text.lower()
-    return [Signal(rid, w, msg) for rid, w, rx, msg in PHRASE_RULES if re.search(rx, t)]
+    sentences = [s for s in _sentences(text) if not WARNING.search(s)]
+    found = []
+    for rule_id, weight, regex, message in PHRASE_RULES:
+        matches = [(s, m) for s in sentences for m in re.finditer(regex, s)]
+        if any(not _is_negated(s, m) for s, m in matches):
+            found.append(Signal(rule_id, weight, message))
+    return found
 
 
-RUPEE_RX = re.compile(r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)\s*(k|thousand|l|lakh|lac)?", re.I)
+AMOUNT_RX = re.compile(
+    r"(?:(?P<currency>₹|\brs\.?|\binr)\s*|(?<![\d,.]))(?P<number>\d[\d,]*(?:\.\d+)?)"
+    r"(?:\s*(?P<unit>k|thousand|lakhs?|lacs?|l)\b)?", re.I)
+UNITS = {"k": 1_000, "thousand": 1_000, "l": 100_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000}
+RENT_WORDS = r"\brent|\bkiraya|\bper month|\bmonthly|/month"
+OTHER_WORDS = r"\b(?:deposit|advance|token|booking|hold|block|maintenance|brokerage|fee|charge|refund)"
+LABEL_RX = re.compile(rf"(?P<rent>{RENT_WORDS})|(?P<other>{OTHER_WORDS})", re.I)
+
+
+def _label(match: re.Match | None) -> str:
+    return match.lastgroup if match else ""
+
+
+def labelled_amounts(text: str) -> list[tuple[float, str]]:
+    """Every rupee amount with what it is for: 'rent', 'other' (deposit, token...) or ''.
+
+    The label is the nearest word before the amount in the same clause ("deposit Rs 50,000"),
+    otherwise the first one after it ("Rs 50,000 deposit").
+    """
+    matches = list(AMOUNT_RX.finditer(text))
+    out = []
+    previous_end = 0
+    for i, m in enumerate(matches):
+        next_start = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        before = re.split(r"[,.;\n]", text[previous_end:m.start()])[-1]
+        after = re.split(r"[,.;\n]", text[m.end():next_start])[0]
+        labels_before = list(LABEL_RX.finditer(before))
+        label = _label(labels_before[-1]) if labels_before else _label(LABEL_RX.search(after))
+        previous_end = m.end()
+
+        unit = (m["unit"] or "").lower()
+        digits = m["number"].replace(",", "")
+        bare = not m["currency"] and unit in ("", "l")
+        # "2BHK" or "302" is not money; "rent 22000" is.
+        if bare and not (label == "rent" and 4 <= len(digits) <= 6):
+            continue
+        out.append((float(digits) * UNITS.get(unit, 1), label))
+    return out
 
 
 def parse_rupees(text: str) -> list[float]:
     """'₹18,500', 'Rs 18k', 'INR 1.2 lakh' -> [18500.0, 18000.0, 120000.0]"""
-    out = []
-    for num, unit in RUPEE_RX.findall(text):
-        value = float(num.replace(",", ""))
-        unit = (unit or "").lower()
-        if unit in ("k", "thousand"):
-            value *= 1_000
-        elif unit in ("l", "lakh", "lac"):
-            value *= 100_000
-        out.append(value)
-    return out
+    return [value for value, _ in labelled_amounts(text)]
 
 
 def plausible_rents(values: list[float]) -> list[float]:
-    # Drop deposits, sale prices and maintenance charges that show up in the same snippets.
+    # Drop sale prices and small charges that show up in the same snippets.
     return [v for v in values if 2_000 <= v <= 500_000]
+
+
+def rents_in(text: str) -> list[float]:
+    """Amounts that could be a rent: labelled as rent if any are, otherwise the unlabelled ones."""
+    amounts = labelled_amounts(text)
+    rents = [value for value, label in amounts if label == "rent"]
+    return plausible_rents(rents or [value for value, label in amounts if label == ""])
+
+
+def stated_rent(text: str) -> float | None:
+    rents = rents_in(text)
+    return rents[0] if rents else None
 
 
 def rent_signal(stated: float | None, comparables: list[float]) -> Signal | None:

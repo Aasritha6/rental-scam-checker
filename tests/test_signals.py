@@ -117,3 +117,65 @@ def test_pipeline_end_to_end_without_network(monkeypatch):
     fired = {s["id"] for s in verdict["signals"]}
     assert {"defence_transfer", "keys_courier", "token_hold", "upi_upfront", "phone_complaints", "rent_too_low"} <= fired
     assert verdict["verdict"] == "HIGH_RISK" and verdict["risk"] == 100
+
+
+# -- wording: genuine messages that mention scam words -----------------------------
+@pytest.mark.parametrize("text", [
+    "Do not transfer any money before visiting the flat.",
+    "Never pay a token amount to hold a flat you have not seen.",
+    "There is no gate pass fee and no visit charge.",
+    "Flat dekhe bina token mat dena, bahut scam ho raha hai.",
+    "My father is a retired army officer, he will show you the flat.",
+    "The monkey park is close by, we deliver tiffin.",  # 'key' must be a whole word
+    "Please send me a message before visiting.",  # 'send' alone is not about money
+    "I am free on Sunday, call us any time.",  # 'us' is not the US
+])
+def test_genuine_wording_is_not_flagged(text):
+    assert signals.phrase_signals(text) == []
+
+
+@pytest.mark.parametrize("text,rule", [
+    ("Gate pass fee is Rs 2,500, fully refundable.", "gate_pass_fee"),
+    ("Visit charge is Rs 500, pay on PhonePe.", "visit_fee"),
+    ("Scan this QR code to get your refund.", "qr_refund"),
+    ("Rs. 5000 to hold the flat for you.", "token_hold"),
+    ("Flat hold karne ke liye 5000 bhej do.", "token_hold"),
+    ("Pehle advance bhejo, uske baad flat dikhaunga.", "pay_before_visit"),
+    ("Gate pass ke liye 2500 dena hoga.", "gate_pass_fee"),
+])
+def test_scam_wording_is_flagged(text, rule):
+    assert rule in ids(signals.phrase_signals(text))
+
+
+def test_warning_does_not_hide_a_later_request():
+    text = "Do not pay any other broker. Pay me the advance before visiting."
+    assert "pay_before_visit" in ids(signals.phrase_signals(text))
+
+
+# -- rent parser ---------------------------------------------------------------------
+@pytest.mark.parametrize("text,expected", [
+    ("Rs 18,000 located near metro", [18000]),
+    ("Rs , ok", []),
+    ("18k rent", [18000]),
+    ("rent 45k, deposit 2 lakh", [45000, 200000]),
+    ("deposit Rs 1.5L", [150000]),
+    ("Rs.5000", [5000]),
+    ("302, 2BHK, call 9876543210", []),
+])
+def test_parse_rupees_edge_cases(text, expected):
+    assert signals.parse_rupees(text) == expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("deposit Rs 1,50,000, rent Rs 30,000", 30000),
+    ("Rs 30,000 rent, Rs 1,50,000 deposit", 30000),
+    ("18k rent", 18000),
+    ("Rent: 22000, deposit 44000", 22000),
+    ("2BHK in Baner Rs 26,000", 26000),
+    ("deposit Rs 50,000 only", None),
+    ("Pay token of Rs 5000 now", None),
+    ("Rent 24000 + maintenance 2500", 24000),
+    ("current tenant paid Rs 40,000 deposit, new rent 21000", 21000),
+])
+def test_stated_rent(text, expected):
+    assert signals.stated_rent(text) == expected
