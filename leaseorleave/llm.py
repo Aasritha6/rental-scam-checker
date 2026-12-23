@@ -19,13 +19,13 @@ async def _generate(client: httpx.AsyncClient, prompt: str, schema: dict) -> dic
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema, "temperature": 0.2},
     }
     for attempt in range(3):  # Gemini returns 503 under load; back off and retry
-        r = await client.post(URL.format(model=model), params={"key": key}, json=body, timeout=60)
+        r = await client.post(URL.format(model=model), headers={"x-goog-api-key": key}, json=body, timeout=60)
         if r.status_code != 503:
             break
         await _sleep(1.5 * 2**attempt)
