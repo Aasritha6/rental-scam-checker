@@ -175,6 +175,7 @@ def test_parse_rupees_edge_cases(text, expected):
     ("deposit Rs 50,000 only", None),
     ("Pay token of Rs 5000 now", None),
     ("Rent 24000 + maintenance 2500", 24000),
+    ("2BHK Koramangala Rs 9000, pay token on GPay to hold", 9000),
     ("current tenant paid Rs 40,000 deposit, new rent 21000", 21000),
 ])
 def test_stated_rent(text, expected):

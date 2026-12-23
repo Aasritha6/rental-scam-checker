@@ -117,7 +117,7 @@ def phrase_signals(text: str) -> list[Signal]:
 
 
 AMOUNT_RX = re.compile(
-    r"(?:(?P<currency>₹|\brs\.?|\binr)\s*|(?<![\d,.]))(?P<number>\d[\d,]*(?:\.\d+)?)"
+    r"(?:(?P<currency>₹|\brs\.?|\binr)\s*|(?<![\d,.]))(?P<number>\d+(?:,\d+)*(?:\.\d+)?)"
     r"(?:\s*(?P<unit>k|thousand|lakhs?|lacs?|l)\b)?", re.I)
 UNITS = {"k": 1_000, "thousand": 1_000, "l": 100_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000}
 RENT_WORDS = r"\brent|\bkiraya|\bper month|\bmonthly|/month"
