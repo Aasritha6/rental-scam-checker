@@ -6,6 +6,7 @@ import asyncio
 import streamlit as st
 from dotenv import load_dotenv
 
+from leaseorleave.limits import MAX_INPUT_CHARS, app_limiter
 from leaseorleave.pipeline import verify
 
 load_dotenv()
@@ -36,14 +37,16 @@ st.write("Paste a rental listing link, the owner's number, or the message they s
 example = ("2BHK in Koramangala, Bengaluru for Rs 9,000. I am an army officer posted to Jammu, "
            "keys will be sent by courier. Pay 5000 token amount on GPay to hold the flat, "
            "3 other families are interested. Call 9876543210")
-text = st.text_area("Listing", height=130, placeholder="https://www.nobroker.in/property/...  or  9876543210  or  paste the message")
+text = st.text_area("Listing", height=130, max_chars=MAX_INPUT_CHARS, placeholder="https://www.nobroker.in/property/...  or  9876543210  or  paste the message")
 c1, c2 = st.columns([1, 1])
 run = c1.button("Check", type="primary", use_container_width=True)
 if c2.button("Try an example", use_container_width=True):
     text, run = example, True
     st.info(example)
 
-if run and text.strip():
+if run and text.strip() and not app_limiter.allow("app"):
+    st.warning("Too many checks right now. Try again in a minute.")
+elif run and text.strip():
     checks_box = st.container()
 
     async def go():
