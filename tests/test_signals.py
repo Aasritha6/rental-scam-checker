@@ -195,3 +195,41 @@ def test_parse_rupees_edge_cases(text, expected):
 ])
 def test_stated_rent(text, expected):
     assert signals.stated_rent(text) == expected
+
+
+# -- false alarms: place names and free gate passes ------------------------------
+@pytest.mark.parametrize("text", [
+    "Military Road, posted by owner, 2BHK",
+    "2BHK on Army Road, owner transferred to Delhi so the flat is vacant",
+    "1BHK in Defence Colony, posted by broker",
+    "Suits army families, posted by owner",
+])
+def test_military_place_name_is_not_a_forces_story(text):
+    assert "defence_transfer" not in ids(signals.phrase_signals(text))
+
+
+@pytest.mark.parametrize("text", [
+    "I live on Army Road and I am in the navy, posted to Kochi",
+    "Military officer here, posted by my unit to Jammu",
+    "Flat in Defence Colony. I am in the army and got transferred last week",
+])
+def test_forces_story_is_still_caught(text):
+    assert "defence_transfer" in ids(signals.phrase_signals(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Please carry ID for the society gate pass, no charge",
+    "Gate pass is made at security, no extra charges",
+    "Visitor pass at the gate without any fee",
+])
+def test_free_gate_pass_is_not_flagged(text):
+    assert "gate_pass_fee" not in ids(signals.phrase_signals(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Gate pass charge is compulsory, no extra charge later",
+    "Gate pass needed, no entry without fee",
+    "Gate pass, no charge for family but 500 for you",
+])
+def test_paid_gate_pass_is_still_caught(text):
+    assert "gate_pass_fee" in ids(signals.phrase_signals(text))

@@ -25,6 +25,10 @@ PAY = rf"\b(?:pay|paid|paying|payment|transfer|deposit|send\b.{{0,20}}(?:money|a
 # "visit after payment" is a scam line; "visit, and after that pay" or "after you like it, pay" is not.
 AFTER_PAY = rf"\bafter\b(?! that\b| you\b(?! (?:have |make |the )*{PAY})).{{0,20}}{PAY}"
 VISIT = r"\b(?:visit\w*|see|seeing|view\w*)\b"
+# "Military Road" and "Defence Colony" are addresses, not people in the forces.
+PLACE = r"(?:road|nagar|colony|area|cantonment|cantt|station|school|public school|hospital|layout|enclave)\b"
+# A fee word, unless it is "no charge", "no extra charge" or "without any fee".
+FEE = r"\b(?<!\bno )(?<!\bno extra )(?<!\bno additional )(?<!\bwithout any )(?:fee|charges?)\b"
 
 # (id, weight, regex, message). Patterns come from common Indian rental-scam scripts.
 # Each regex is tried on one lower-cased sentence at a time.
@@ -48,7 +52,8 @@ PHRASE_RULES = [
      r"|\b(advance|token|deposit)\b.{0,40}\b(upi|gpay|google pay|phonepe|paytm)\b",
      "Wants a deposit or token over UPI. Common with genuine owners too, so it counts for little on its own."),
     ("defence_transfer", 30,
-     r"\b(army|military|defen[cs]e|navy|air ?force|crpf|bsf|cisf)\b.{0,40}\b(posted|posting|transfer\w*)\b"
+     rf"\b(army|military|defen[cs]e|navy|air ?force|crpf|bsf|cisf)\b(?! {PLACE})"
+     r".{0,40}\b(posted(?! by (the )?(owner|broker|agent))|posting|transfer\w*)\b"
      r"|\barmy\b.{0,20}\b(merchant|account)\b",
      "Owner says they're in the forces and posted elsewhere, a very common scam story."),
     ("keys_courier", 30,
@@ -65,7 +70,7 @@ PHRASE_RULES = [
      r"|\bnot in (the )?(city|town)\b|\bout of station\b|\bdikha nahi sakta\b",
      "Says they can't show the flat themselves."),
     ("gate_pass_fee", 35,
-     rf"\b(gate|visitor|entry) ?pass\b.{{0,40}}({MONEY}|\b(fee|charges?|paisa|pay)\b)"
+     rf"\b(gate|visitor|entry) ?pass\b.{{0,40}}({MONEY}|{FEE}|\b(paisa|pay)\b)"
      r"|\bpay\b.{0,30}\b(gate|visitor|entry) ?pass\b",
      "Asks you to pay for a gate or visitor pass."),
     ("visit_fee", 30,
