@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
 
 import streamlit as st
 from dotenv import load_dotenv
 
+from rental_scam_checker import daily_limits
 from rental_scam_checker.limits import MAX_INPUT_CHARS, app_limiter
 from rental_scam_checker.pipeline import verify
 
@@ -34,19 +36,32 @@ st.write("Paste a rental listing link, the owner's number, or the message they s
          "It checks the wording, the rent against the area, complaints about the number, and "
          "whether the description was copied from another listing.")
 
+HAS_KEYS = bool(os.getenv("GEMINI_API_KEY") or os.getenv("ANAKIN_API_KEY"))
+if HAS_KEYS:
+    st.caption("The listing text goes to Gemini and to a web search service. This app does not save what you paste.")
+else:
+    st.info("Demo mode: there are no API keys, so only the wording check runs. No language model is used.")
+
 example = ("2BHK in Koramangala, Bengaluru for Rs 9,000. I am an army officer posted to Jammu, "
            "keys will be sent by courier. Pay 5000 token amount on GPay to hold the flat, "
            "3 other families are interested. Call 9876543210")
 text = st.text_area("Listing", height=130, max_chars=MAX_INPUT_CHARS, placeholder="https://www.nobroker.in/property/...  or  9876543210  or  paste the message")
 c1, c2 = st.columns([1, 1])
-run = c1.button("Check", type="primary", use_container_width=True)
-if c2.button("Try an example", use_container_width=True):
+run = c1.button("Check", type="primary", width="stretch")
+if c2.button("Try an example", width="stretch"):
     text, run = example, True
     st.info(example)
 
-if run and text.strip() and not app_limiter.allow("app"):
+run = run and bool(text.strip())
+if run and not app_limiter.allow("app"):
     st.warning("Too many checks right now. Try again in a minute.")
-elif run and text.strip():
+    run = False
+if run and HAS_KEYS:
+    over_limit = daily_limits.LIMITS.take(daily_limits.visitor_id(st.context.headers))
+    if over_limit:
+        st.warning(over_limit)
+        run = False
+if run:
     checks_box = st.container()
 
     async def go():

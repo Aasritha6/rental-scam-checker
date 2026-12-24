@@ -53,7 +53,8 @@ curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' \
 ```
 
 The API takes at most 5,000 characters per message and 10 checks a minute per IP address.
-The Streamlit app allows 20 checks a minute in total.
+The Streamlit app allows 20 checks a minute in total. With API keys it also has a limit per visitor
+and per day (`rental_scam_checker/daily_limits.py`).
 
 ## Results
 
@@ -96,7 +97,8 @@ rental_scam_checker/
   pipeline.py   parse input -> scrape -> concurrent checks -> verdict, as an async event stream
   sources.py    Anakin URL scraper + search
   llm.py        Gemini REST: field extraction, explanation
-  limits.py     rate limit and input length cap
+  limits.py     per-minute limit and input length cap
+  daily_limits.py  per-visitor and daily limits for the app
   api.py        FastAPI SSE endpoint
 app.py          Streamlit UI
 eval/           labelled messages and the script that measures the rules
@@ -114,5 +116,5 @@ tests/
 - The copied-description check compares only the first 8 words of one sentence, and only with the
   title and snippet the search returns.
 - Rent comparison depends on how many prices the search snippets contain.
-- Rate limits are kept in memory: they reset on restart, and behind a proxy all visitors can
-  look like one IP address.
+- The per-minute limits are kept in memory and reset on restart. Behind a proxy, the API can see all
+  visitors as one IP address. The daily limits recognise a visitor by a hash of their IP address.
