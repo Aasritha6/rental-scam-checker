@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 
-from leaseorleave import llm
+from rental_scam_checker import llm
 
 
 def test_gemini_key_is_sent_in_a_header_and_not_in_the_url(monkeypatch):

@@ -1,4 +1,4 @@
-# LeaseOrLeave
+# Rental Scam Checker
 
 Checks an Indian rental listing for the usual scam signs before you pay a token deposit.
 
@@ -7,8 +7,8 @@ Checks an Indian rental listing for the usual scam signs before you pay a token 
 *The built-in example, run without API keys: only the wording check has data.*
 
 Paste a listing link, the owner's phone number, or the WhatsApp message they sent you.
-Started at the Anakin AI Hackathon 2026 (first version in Next.js, live at
-https://leaseorleave-m45x.vercel.app/). This version is Python.
+Started at the Anakin AI Hackathon 2026 ([first version](https://leaseorleave-m45x.vercel.app/)
+in Next.js). This version is Python.
 
 ## The scam it targets
 
@@ -45,7 +45,7 @@ streamlit run app.py          # "Try an example" works without keys (wording che
 For the web checks and the written explanation, run `cp .env.example .env` and fill in
 `ANAKIN_API_KEY` and `GEMINI_API_KEY`. Tests: `pytest -q` (no keys, no network).
 
-API: `uvicorn leaseorleave.api:app --port 8000`, then
+API: `uvicorn rental_scam_checker.api:app --port 8000`, then
 
 ```bash
 curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' \
@@ -91,7 +91,7 @@ The web checks run concurrently (`asyncio.as_completed`), and each result is sho
 as it arrives, in the Streamlit UI or over server-sent events from the API.
 
 ```
-leaseorleave/
+rental_scam_checker/
   signals.py    every rule and the scoring, pure functions
   pipeline.py   parse input -> scrape -> concurrent checks -> verdict, as an async event stream
   sources.py    Anakin URL scraper + search

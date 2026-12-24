@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from leaseorleave import api
-from leaseorleave.limits import RateLimiter
+from rental_scam_checker import api
+from rental_scam_checker.limits import RateLimiter
 
 
 @pytest.fixture

@@ -4,7 +4,7 @@ import asyncio
 import httpx
 import pytest
 
-from leaseorleave import pipeline, sources
+from rental_scam_checker import pipeline, sources
 
 
 @pytest.fixture(autouse=True)

@@ -1,4 +1,4 @@
-"""LeaseOrLeave UI.  streamlit run app.py"""
+"""Rental Scam Checker UI.  streamlit run app.py"""
 from __future__ import annotations
 
 import asyncio
@@ -6,11 +6,11 @@ import asyncio
 import streamlit as st
 from dotenv import load_dotenv
 
-from leaseorleave.limits import MAX_INPUT_CHARS, app_limiter
-from leaseorleave.pipeline import verify
+from rental_scam_checker.limits import MAX_INPUT_CHARS, app_limiter
+from rental_scam_checker.pipeline import verify
 
 load_dotenv()
-st.set_page_config(page_title="LeaseOrLeave", layout="centered")
+st.set_page_config(page_title="Rental Scam Checker", layout="centered")
 st.markdown(
     """<style>
     .block-container{padding-top:2.2rem;max-width:760px}
@@ -29,7 +29,7 @@ st.markdown(
 LABEL = {"HIGH_RISK": "High risk: don't pay anything yet", "MEDIUM_RISK": "Some warning signs",
          "LOW_RISK": "No warning signs found", "INCONCLUSIVE": "Not enough to go on"}
 
-st.title("LeaseOrLeave")
+st.title("Rental Scam Checker")
 st.write("Paste a rental listing link, the owner's number, or the message they sent you. "
          "It checks the wording, the rent against the area, complaints about the number, and "
          "whether the description was copied from another listing.")

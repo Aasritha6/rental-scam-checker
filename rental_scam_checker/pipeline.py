@@ -19,8 +19,8 @@ from urllib.parse import urlparse
 
 import httpx
 
-from leaseorleave import llm, signals, sources
-from leaseorleave.signals import Signal
+from rental_scam_checker import llm, signals, sources
+from rental_scam_checker.signals import Signal
 
 # What a slow, broken or unreachable service can raise. ValueError covers a reply that isn't JSON.
 FETCH_ERRORS = (sources.SourceError, httpx.HTTPError, ValueError)

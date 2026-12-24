@@ -1,6 +1,6 @@
 """FastAPI with a server-sent-events endpoint, so a client sees each check as it finishes.
 
-    uvicorn leaseorleave.api:app --port 8000
+    uvicorn rental_scam_checker.api:app --port 8000
     curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' -d '{"input": "..."}'
 """
 from __future__ import annotations
@@ -12,11 +12,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from leaseorleave.limits import MAX_INPUT_CHARS, RateLimiter
-from leaseorleave.pipeline import verify
+from rental_scam_checker.limits import MAX_INPUT_CHARS, RateLimiter
+from rental_scam_checker.pipeline import verify
 
 load_dotenv()
-app = FastAPI(title="LeaseOrLeave")
+app = FastAPI(title="Rental Scam Checker")
 limiter = RateLimiter(max_calls=10, per_seconds=60)
 
 

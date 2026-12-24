@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from leaseorleave import pipeline, signals, sources
+from rental_scam_checker import pipeline, signals, sources
 
 
 def ids(sigs):

@@ -15,7 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 
-from leaseorleave.signals import phrase_signals  # noqa: E402
+from rental_scam_checker.signals import phrase_signals  # noqa: E402
 from original_rules import original_risk  # noqa: E402
 
 FLAG_AT = 20
