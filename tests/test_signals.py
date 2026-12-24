@@ -184,3 +184,5 @@ def test_parse_rupees_edge_cases(text, expected):
 ])
 def test_stated_rent(text, expected):
     assert signals.stated_rent(text) == expected
+    ("Rs 1,50,000 deposit and Rs 30,000 rent", 30000),
+    ("2BHK Rs 26,000 deposit Rs 1,00,000", None),  # unclear, so don't guess the deposit

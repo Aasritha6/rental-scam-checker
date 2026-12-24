@@ -135,17 +135,22 @@ def labelled_amounts(text: str) -> list[tuple[float, str]]:
     """Every rupee amount with what it is for: 'rent', 'other' (deposit, token...) or ''.
 
     The label is the nearest word before the amount in the same clause ("deposit Rs 50,000"),
-    otherwise the first one after it ("Rs 50,000 deposit").
+    otherwise the first one after it ("Rs 50,000 deposit"). In "Rs 50,000 deposit and Rs 20,000 rent"
+    the word "deposit" already belongs to the first amount, so the second one looks after itself first.
     """
     matches = list(AMOUNT_RX.finditer(text))
     out = []
     previous_end = 0
+    label_taken = False  # the previous amount got its label from the words after it
     for i, m in enumerate(matches):
         next_start = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         before = re.split(r"[,.;\n]", text[previous_end:m.start()])[-1]
         after = re.split(r"[,.;\n]", text[m.end():next_start])[0]
         labels_before = list(LABEL_RX.finditer(before))
-        label = _label(labels_before[-1]) if labels_before else _label(LABEL_RX.search(after))
+        label_before = _label(labels_before[-1]) if labels_before else ""
+        label_after = _label(LABEL_RX.search(after))
+        label = (label_after or label_before) if label_taken else (label_before or label_after)
+        label_taken = bool(label_after) and (label_taken or not label_before)
         previous_end = m.end()
 
         unit = (m["unit"] or "").lower()
