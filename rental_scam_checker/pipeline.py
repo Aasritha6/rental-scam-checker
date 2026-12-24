@@ -79,6 +79,12 @@ def has_message(text: str) -> bool:
     return len(re.findall(r"[^\W\d_]{2,}", without_links)) >= 5
 
 
+def link(page: dict) -> dict:
+    """A search result as a link. Square brackets in a title would break the Markdown link."""
+    title = re.sub(r"\s+", " ", page["title"].replace("[", " ").replace("]", " ")).strip()
+    return {"label": title[:60], "url": page["url"]}
+
+
 def _reason(exc: Exception) -> str:
     return str(exc) if isinstance(exc, sources.SourceError) else type(exc).__name__
 
@@ -196,7 +202,7 @@ async def _rent_check(client, listing: Listing, area: str):
         sig = signals.rent_signal(listing.rent, comps)
         detail = (f"Compared ₹{listing.rent:,.0f} with {len(comps)} rents found for {area}."
                   if len(comps) >= 3 else f"Found only {len(comps)} comparable rent(s) for {area}; not enough to judge.")
-        return Check("Rent vs. the area", "ok" if len(comps) >= 3 else "no data", detail, [{"label": p["title"][:60], "url": p["url"]} for p in pages[:3]]), _sig([sig])
+        return Check("Rent vs. the area", "ok" if len(comps) >= 3 else "no data", detail, [link(p) for p in pages[:3]]), _sig([sig])
 
     return await _run("Rent vs. the area", sources.search(client, q), done)
 
@@ -208,7 +214,7 @@ async def _complaint_check(client, listing: Listing):
             return Check("Complaints about the number", "no data", "The search found no page with this number."), []
         detail = sig.message if sig else "No complaints found next to this number."
         return Check("Complaints about the number", "ok", detail,
-                     [{"label": p["title"][:60], "url": p["url"]} for p in pages[:3]] if sig else []), _sig([sig])
+                     [link(p) for p in pages[:3]] if sig else []), _sig([sig])
 
     return await _run("Complaints about the number",
                       sources.search(client, f'"{listing.phone}" scam OR fraud OR cheated OR complaint'), done)
@@ -231,6 +237,6 @@ async def _clone_check(client, listing: Listing, sentence: str):
             return Check("Copied description", "no data", "The search found no page with this description."), []
         sig = signals.clone_signal(listing.phone, listing.domain or "_none_", sentence, pages)
         return Check("Copied description", "ok", sig.message if sig else "Description not found elsewhere.",
-                     [{"label": p["title"][:60], "url": p["url"]} for p in pages[:3]] if sig else []), _sig([sig])
+                     [link(p) for p in pages[:3]] if sig else []), _sig([sig])
 
     return await _run("Copied description", sources.search(client, f'"{sentence}"'), done)

@@ -2,6 +2,8 @@
 
 Checks an Indian rental listing for the usual scam signs before you pay a token deposit.
 
+**Live demo:** https://rental-scam-checker.onrender.com (on a free server, so the first load can take a minute)
+
 ![The built-in example, run without API keys](docs/screenshot.png)
 
 *The built-in example, run without API keys: only the wording check has data.*

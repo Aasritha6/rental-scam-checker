@@ -98,3 +98,8 @@ def test_unrelated_search_result_is_not_a_copied_description(monkeypatch):
     checks, verdict = run("Sunny 2BHK facing the park with a big balcony and covered parking. Call 9876543210")
     assert checks["Copied description"]["status"] == "no data"
     assert verdict["risk"] == 0 and verdict["verdict"] == "INCONCLUSIVE"
+
+
+def test_link_labels_have_no_line_breaks_or_brackets():
+    link = pipeline.link({"title": "2 BHK Flats · [\n\t  Koramangala](x)", "url": "https://example.com"})
+    assert link == {"label": "2 BHK Flats · Koramangala (x)", "url": "https://example.com"}
