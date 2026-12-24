@@ -12,6 +12,7 @@ Events:
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from dataclasses import asdict, dataclass, field
 from typing import AsyncIterator
@@ -26,6 +27,17 @@ from rental_scam_checker.signals import Signal
 FETCH_ERRORS = (sources.SourceError, httpx.HTTPError, ValueError)
 
 PORTALS = ["99acres.com", "magicbricks.com", "nobroker.in", "housing.com", "squareyards.com"]
+
+
+@dataclass(frozen=True)
+class Keys:
+    """The API keys for one run. An empty key switches that service off."""
+    gemini: str = field(default="", repr=False)
+    anakin: str = field(default="", repr=False)
+
+
+def server_keys() -> Keys:
+    return Keys(os.getenv("GEMINI_API_KEY", ""), os.getenv("ANAKIN_API_KEY", ""))
 
 
 @dataclass
@@ -93,18 +105,20 @@ def _sig(found: list[Signal | None]) -> list[Signal]:
     return [s for s in found if s is not None]
 
 
-async def verify(raw: str, client: httpx.AsyncClient | None = None) -> AsyncIterator[dict]:
+async def verify(raw: str, keys: Keys | None = None, client: httpx.AsyncClient | None = None) -> AsyncIterator[dict]:
+    """Without `keys`, the ones from the environment are used. Keys() runs only the wording check."""
+    keys = server_keys() if keys is None else keys
     own_client = client is None
     client = client or httpx.AsyncClient(timeout=30)
     try:
-        async for event in _verify(raw, client):
+        async for event in _verify(raw, keys, client):
             yield event
     finally:
         if own_client:
             await client.aclose()
 
 
-async def _verify(raw: str, client: httpx.AsyncClient) -> AsyncIterator[dict]:
+async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncIterator[dict]:
     listing = parse_input(raw)
     fired: list[Signal] = []
     checks: list[Check] = []
@@ -120,7 +134,7 @@ async def _verify(raw: str, client: httpx.AsyncClient) -> AsyncIterator[dict]:
     # 1. the listing page itself
     if listing.url:
         try:
-            page = await sources.scrape(client, listing.url)
+            page = await sources.scrape(client, listing.url, keys.anakin)
             listing.text = f"{raw}\n{page['markdown'][:6000]}"
             j = page["json"]
             listing.phone = listing.phone or signals.normalize_phone(str(j.get("phone") or j.get("contactNumber") or "")) \
@@ -134,7 +148,7 @@ async def _verify(raw: str, client: httpx.AsyncClient) -> AsyncIterator[dict]:
     # 2. fill in rent / locality / city with Gemini if the regexes missed them
     if (listing.url or len(raw) > 80) and not (listing.rent and listing.locality):
         try:
-            d = await llm.extract_details(client, listing.text)
+            d = await llm.extract_details(client, listing.text, keys.gemini)
             listing.rent = listing.rent or d.get("rent")
             listing.city, listing.locality = d.get("city"), d.get("locality")
             listing.bhk = listing.bhk or d.get("bhk")
@@ -156,13 +170,13 @@ async def _verify(raw: str, client: httpx.AsyncClient) -> AsyncIterator[dict]:
     tasks = []
     area = " ".join(x for x in (listing.bhk, listing.locality, listing.city) if x)
     if listing.rent and (listing.locality or listing.city):  # "2BHK" alone would compare against all of India
-        tasks.append(_rent_check(client, listing, area))
+        tasks.append(_rent_check(client, keys.anakin, listing, area))
     if listing.phone:
-        tasks.append(_complaint_check(client, listing))
-        tasks.append(_reuse_check(client, listing))
+        tasks.append(_complaint_check(client, keys.anakin, listing))
+        tasks.append(_reuse_check(client, keys.anakin, listing))
     sentence = distinctive_sentence(listing.text)
     if sentence:
-        tasks.append(_clone_check(client, listing, sentence))
+        tasks.append(_clone_check(client, keys.anakin, listing, sentence))
     if listing.phone:
         caller_id = Check("Caller ID", "skipped",
                           "Look the number up on Truecaller yourself; we don't scrape it.",
@@ -178,11 +192,13 @@ async def _verify(raw: str, client: httpx.AsyncClient) -> AsyncIterator[dict]:
     completed = sum(c.status in ("ok", "flagged") for c in checks if c.name != "Listing page")
     risk, verdict = signals.score(fired, completed)
     result = {"verdict": verdict, "risk": risk, "signals": [asdict(s) for s in fired], "summary": "", "next_steps": []}
-    try:
-        result.update(await llm.explain(client, verdict, risk, result["signals"],
-                                        [{"name": c.name, "status": c.status, "detail": c.detail} for c in checks]))
-    except Exception as exc:  # noqa: BLE001 - verdict stands without the prose
-        result["summary"] = f"(No explanation: {exc})"
+    if keys.gemini:
+        try:
+            result.update(await llm.explain(client, verdict, risk, result["signals"],
+                                            [{"name": c.name, "status": c.status, "detail": c.detail} for c in checks],
+                                            keys.gemini))
+        except Exception as exc:  # noqa: BLE001 - verdict stands without the prose
+            result["summary"] = f"(No explanation: {exc})"
     yield {"type": "verdict", "data": result}
 
 
@@ -194,7 +210,7 @@ async def _run(name: str, coro, on_result):
     return on_result(pages)
 
 
-async def _rent_check(client, listing: Listing, area: str):
+async def _rent_check(client, key, listing: Listing, area: str):
     q = f"{area} flat for rent " + " OR ".join(f"site:{p}" for p in PORTALS)
 
     def done(pages):
@@ -204,10 +220,10 @@ async def _rent_check(client, listing: Listing, area: str):
                   if len(comps) >= 3 else f"Found only {len(comps)} comparable rent(s) for {area}; not enough to judge.")
         return Check("Rent vs. the area", "ok" if len(comps) >= 3 else "no data", detail, [link(p) for p in pages[:3]]), _sig([sig])
 
-    return await _run("Rent vs. the area", sources.search(client, q), done)
+    return await _run("Rent vs. the area", sources.search(client, q, key), done)
 
 
-async def _complaint_check(client, listing: Listing):
+async def _complaint_check(client, key, listing: Listing):
     def done(pages):
         sig = signals.complaint_signal(listing.phone, pages)
         if not signals.pages_with_phone(listing.phone, pages):
@@ -217,20 +233,20 @@ async def _complaint_check(client, listing: Listing):
                      [link(p) for p in pages[:3]] if sig else []), _sig([sig])
 
     return await _run("Complaints about the number",
-                      sources.search(client, f'"{listing.phone}" scam OR fraud OR cheated OR complaint'), done)
+                      sources.search(client, f'"{listing.phone}" scam OR fraud OR cheated OR complaint', key), done)
 
 
-async def _reuse_check(client, listing: Listing):
+async def _reuse_check(client, key, listing: Listing):
     def done(pages):
         sig = signals.reuse_signal(listing.phone, pages)
         if not signals.pages_with_phone(listing.phone, pages):
             return Check("Number on other listings", "no data", "The search found no page with this number."), []
         return Check("Number on other listings", "ok", sig.message if sig else "Not seen on many other listings."), _sig([sig])
 
-    return await _run("Number on other listings", sources.search(client, f'"{listing.phone}" flat rent'), done)
+    return await _run("Number on other listings", sources.search(client, f'"{listing.phone}" flat rent', key), done)
 
 
-async def _clone_check(client, listing: Listing, sentence: str):
+async def _clone_check(client, key, listing: Listing, sentence: str):
     def done(pages):
         pages = signals.pages_with_sentence(sentence, pages)
         if not pages:
@@ -239,4 +255,4 @@ async def _clone_check(client, listing: Listing, sentence: str):
         return Check("Copied description", "ok", sig.message if sig else "Description not found elsewhere.",
                      [link(p) for p in pages[:3]] if sig else []), _sig([sig])
 
-    return await _run("Copied description", sources.search(client, f'"{sentence}"'), done)
+    return await _run("Copied description", sources.search(client, f'"{sentence}"', key), done)

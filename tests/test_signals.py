@@ -93,7 +93,7 @@ def test_score_tiers():
 
 # -- pipeline with fake network ----------------------------------------------------
 def test_pipeline_end_to_end_without_network(monkeypatch):
-    async def fake_search(client, query, limit=8):
+    async def fake_search(client, query, key, limit=8):
         if "scam" in query:
             return [{"url": "https://forum.example/t/1", "title": "Rental fraud",
                      "snippet": "9876543210 cheated me of 5000 token"}]
@@ -106,7 +106,7 @@ def test_pipeline_end_to_end_without_network(monkeypatch):
         raise RuntimeError("no key in tests")
 
     monkeypatch.setattr(sources, "search", fake_search)
-    async def fake_extract(client, text):
+    async def fake_extract(client, text, key):
         return {"rent": 9000, "city": "Bengaluru", "locality": "Koramangala", "bhk": "2BHK"}
 
     monkeypatch.setattr(pipeline.llm, "extract_details", fake_extract)

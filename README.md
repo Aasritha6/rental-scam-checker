@@ -45,6 +45,18 @@ the number goes dead.
 found something to look at. A check that times out or finds no page about the number is
 marked "no data" and doesn't count. Otherwise it says *inconclusive* rather than giving a false all-clear.
 
+## Use your own key
+
+Nobody needs a key to try the live demo. The wording
+check always runs. After the free checks, only the web checks and the written explanation are off. To carry on with the real model, open "Use your own
+key" in the sidebar and add your own Gemini and Anakin keys. The demo's limits then don't apply, and its own key is
+never used for you, even if yours fails.
+
+Your key is kept only in your browser session's memory on the server. It is passed along as a function
+argument (`rental_scam_checker/own_key.py`), and never put in a global variable, an environment variable, a shared
+cache, a log or a file. A test lets two visitors use the app at the same time and checks which key every
+request carried.
+
 ## Run
 
 ```bash
@@ -64,8 +76,9 @@ curl -N -X POST localhost:8000/api/verify -H 'content-type: application/json' \
 ```
 
 The API takes at most 5,000 characters per message and 10 checks a minute per IP address.
-The Streamlit app allows 20 checks a minute in total. With API keys it also has a limit per visitor
-and per day (`rental_scam_checker/daily_limits.py`).
+The Streamlit app allows 20 full checks a minute in total, and has a limit per visitor and per day
+(`rental_scam_checker/daily_limits.py`). Over a limit, the wording check still runs. People on one
+network share the visitor limit, because a visitor is recognised by a hash of their IP address.
 
 ## Results
 

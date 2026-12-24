@@ -26,7 +26,7 @@ def run(text):
 
 
 def use_search(monkeypatch, result):
-    async def fake_search(client, query, limit=8):
+    async def fake_search(client, query, key, limit=8):
         if isinstance(result, Exception):
             raise result
         return result
@@ -42,7 +42,7 @@ def test_search_timeout_does_not_crash_the_run(monkeypatch):
 
 
 def test_scrape_timeout_does_not_crash_the_run(monkeypatch):
-    async def slow_scrape(client, url):
+    async def slow_scrape(client, url, key):
         raise httpx.ConnectTimeout("slow")
 
     monkeypatch.setattr(sources, "scrape", slow_scrape)
@@ -80,7 +80,7 @@ def test_reply_that_is_not_json_does_not_crash_the_run(monkeypatch):
 
 
 def test_link_that_loads_but_has_no_other_evidence_is_inconclusive(monkeypatch):
-    async def login_page(client, url):
+    async def login_page(client, url, key):
         return {"markdown": "Please log in to see the details of this flat", "json": {}}
 
     monkeypatch.setattr(sources, "scrape", login_page)
