@@ -138,6 +138,8 @@ def test_genuine_wording_is_not_flagged(text):
     ("Gate pass fee is Rs 2,500, fully refundable.", "gate_pass_fee"),
     ("Visit charge is Rs 500, pay on PhonePe.", "visit_fee"),
     ("Scan this QR code to get your refund.", "qr_refund"),
+    "See the flat first, and after that pay the deposit.",
+    "Visit the flat and after you like it pay the token.",
     ("Rs. 5000 to hold the flat for you.", "token_hold"),
     ("Flat hold karne ke liye 5000 bhej do.", "token_hold"),
     ("Pehle advance bhejo, uske baad flat dikhaunga.", "pay_before_visit"),
@@ -151,6 +153,8 @@ def test_warning_does_not_hide_a_later_request():
     text = "Do not pay any other broker. Pay me the advance before visiting."
     assert "pay_before_visit" in ids(signals.phrase_signals(text))
 
+    ("You can visit after you pay the deposit.", "pay_before_visit"),
+    ("Visit is possible only after you make the payment.", "pay_before_visit"),
 
 # -- rent parser ---------------------------------------------------------------------
 @pytest.mark.parametrize("text,expected", [

@@ -22,6 +22,8 @@ class Signal:
 # Building blocks for the rules. MONEY is an amount of 3+ digits, with or without "Rs".
 MONEY = r"(?:rs|inr|₹)?\s*\d[\d,]{2,}"
 PAY = rf"\b(?:pay|paid|paying|payment|transfer|deposit|send\b.{{0,20}}(?:money|advance|token|amount|rent|{MONEY}))\b"
+# "visit after payment" is a scam line; "visit, and after that pay" or "after you like it, pay" is not.
+AFTER_PAY = rf"\bafter\b(?! that\b| you\b(?! (?:have |make |the )*{PAY})).{{0,20}}{PAY}"
 VISIT = r"\b(?:visit\w*|see|seeing|view\w*)\b"
 
 # (id, weight, regex, message). Patterns come from common Indian rental-scam scripts.
@@ -29,7 +31,7 @@ VISIT = r"\b(?:visit\w*|see|seeing|view\w*)\b"
 PHRASE_RULES = [
     ("pay_before_visit", 35,
      rf"{PAY}.{{0,60}}\b(before|without|prior to)\b.{{0,20}}{VISIT}"
-     rf"|{VISIT}.{{0,30}}\bafter\b.{{0,20}}{PAY}"
+     rf"|{VISIT}.{{0,30}}{AFTER_PAY}"
      r"|\bfirst\b.{0,10}\bpay\b.{0,60}\b(then|visit|address)\b"
      r"|\bpay\b.{0,50}\bfirst\b.{0,20}\bthen\b"
      r"|\bpehle\W+(\w+\W+){0,2}(advance|payment|paisa|token|pay)\b",
