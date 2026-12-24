@@ -74,8 +74,8 @@ test set was committed before the current rules were written. One rule was chang
 set was first scored: "pay before visit" no longer fires on "visit the flat, and after that pay the
 deposit". That false alarm was found in a code review, not from the test set, and re-scoring gave
 the same numbers. Two more false alarms were fixed the same way: army words in an address
-("Military Road, posted by owner") and a free gate pass ("gate pass, no charge"). Both sets were made up in one go, so even the test score is probably
-optimistic. The gap is the main weakness of regex rules: they rarely raise a false
+("Military Road, posted by owner") and a free gate pass ("gate pass, no charge"). Both sets were
+made up in one go, so even the test score is probably optimistic. The gap is the main weakness of regex rules: they rarely raise a false
 alarm, but they miss a scam that is worded in a new way.
 
 Reproduce with `python eval/evaluate.py`. The messages are in `eval/dev.csv` and `eval/test.csv`;
