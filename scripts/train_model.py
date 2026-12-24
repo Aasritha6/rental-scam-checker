@@ -3,9 +3,9 @@
     pip install -r requirements-train.txt
     python scripts/train_model.py
 
-TF-IDF (words + character n-grams) into logistic regression. Trained on eval/dev.csv,
-eval/indic_train.csv and 1,500 real everyday texts from the SMS Spam Collection. The flagging
-threshold comes from cross-validation on the training rows; the test files are only scored.
+TF-IDF (words + character n-grams) into logistic regression. Trained on eval/dev.csv
+and 1,500 real everyday texts from the SMS Spam Collection. The flagging
+threshold comes from cross-validation on the training rows. The test file is not used here.
 The weights are saved as JSON, so the app needs neither scikit-learn nor pickle.
 """
 from __future__ import annotations
@@ -57,8 +57,7 @@ def fit(texts, labels, ham):
 
 
 def main() -> None:
-    dev, indic = rows("dev"), rows("indic_train")
-    texts, labels = dev[0] + indic[0], np.r_[dev[1], indic[1]]
+    texts, labels = rows("dev")
     ham = everyday_texts()
     train_ham, unseen_ham = ham[:HAM_IN_TRAINING], ham[HAM_IN_TRAINING:]
 
@@ -85,7 +84,7 @@ def main() -> None:
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     from rental_scam_checker import classifier
-    check = rows("test")[0] + unseen_ham[:300]
+    check = texts + unseen_ham[:300]
     gap = np.abs(model.decision_function(check) - [classifier.decision(t) for t in check]).max()
     print(f"wrote {OUT.name} ({OUT.stat().st_size / 1e6:.1f} MB); largest difference from scikit-learn {gap:.4f}")
     assert gap < 0.02

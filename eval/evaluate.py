@@ -1,6 +1,6 @@
 """Precision and recall of the wording rules on the labelled messages.
 
-    python eval/evaluate.py            # table for all sets
+    python eval/evaluate.py            # table for both sets
     python eval/evaluate.py --errors   # also list the mistakes on the dev set
 
 The wording rules and the trained model are measured: no network, no LLM. A message counts as
@@ -59,7 +59,7 @@ def measure(rows: list[dict], risk) -> dict:
 def main() -> None:
     print("| set | rules | precision | recall | scams caught | genuine flagged |")
     print("|-----|-------|----------:|-------:|-------------:|----------------:|")
-    for split in ("dev", "test", "indic_test"):
+    for split in ("dev", "test"):
         for name, risk in (("original", original_risk), ("current", current_risk), ("current + model", risk_with_model)):
             m = measure(load(split), risk)
             print(f"| {split} | {name} | {m['precision']:.2f} | {m['recall']:.2f} "

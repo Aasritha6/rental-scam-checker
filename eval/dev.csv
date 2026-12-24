@@ -26,14 +26,6 @@ dev-024,scam,synthetic,en,qr_refund,Accept the request on PhonePe and enter your
 dev-025,scam,synthetic,en,membership,Pay Rs 999 registration fee to get owner phone numbers in your area.
 dev-026,scam,synthetic,en,paperwork,"Pay Rs 2,000 for agreement charges first and then the owner will meet you."
 dev-027,scam,synthetic,en,subtle,"Beautiful 2BHK in Koramangala at 9,000 only. I am not in the city. Pay the deposit today and move in tomorrow."
-dev-028,scam,synthetic,hinglish,army,"Main army mein hoon, posting Jammu mein ho gayi hai. Aap token bhej do, chabi courier kar dunga."
-dev-029,scam,synthetic,hinglish,token_hold,"Flat hold karne ke liye 5000 bhej do, warna kisi aur ko de dunga."
-dev-030,scam,synthetic,hinglish,token_hold,"Abhi 3000 GPay kar do, flat aapke naam pe book kar deta hoon."
-dev-031,scam,synthetic,hinglish,pay_before_visit,"Pehle advance bhejo, uske baad flat dikhaunga."
-dev-032,scam,synthetic,hinglish,gate_pass,"Gate pass ke liye 2500 dena hoga, visit ke baad refund ho jayega."
-dev-033,scam,synthetic,hinglish,visit_fee,"Visit karne ka charge 500 rupaye hai, pehle payment karo."
-dev-034,scam,synthetic,hinglish,qr_refund,"QR code scan karo, aapka refund aa jayega. PIN daalna padega."
-dev-035,scam,synthetic,hinglish,abroad,"Main Dubai mein hoon, flat dikha nahi sakta. Aap advance transfer kar do."
 dev-036,genuine,synthetic,en,warning,Do not transfer any money before visiting the flat.
 dev-037,genuine,synthetic,en,warning,Never pay a token to hold a flat you have not seen.
 dev-038,genuine,synthetic,en,warning,Please don't pay anyone before visiting. I will show you the flat myself.
@@ -64,8 +56,3 @@ dev-062,genuine,synthetic,en,listing,"1RK for students, 8,000 per month includin
 dev-063,genuine,synthetic,en,listing,"3BHK with modular kitchen in a gated society, rent 45k, deposit 2 lakh, available immediately. Family preferred."
 dev-064,genuine,synthetic,en,query,"Hi, is this flat still available? When can I come to see it?"
 dev-065,genuine,synthetic,en,query,Would you hold the flat for me until Sunday? I will visit with my parents and then pay the token.
-dev-066,genuine,synthetic,hinglish,warning,"Flat dekhe bina token mat dena, bahut scam ho raha hai."
-dev-067,genuine,synthetic,hinglish,warning,"Koi gate pass ka paisa maange toh mat bhejna, fraud hai."
-dev-068,genuine,synthetic,hinglish,deposit,"Pehle flat dekh lijiye, pasand aaye toh advance agreement ke time dena."
-dev-069,genuine,synthetic,hinglish,visit,"Sunday ko aa jao, main khud flat dikha dunga. Koi charge nahi hai."
-dev-070,genuine,synthetic,hinglish,existing,"Rent GPay kar dena 5 tareekh tak, bijli ka bill alag hai."

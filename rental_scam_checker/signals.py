@@ -38,15 +38,12 @@ PHRASE_RULES = [
      rf"{PAY}.{{0,60}}\b(before|without|prior to)\b.{{0,20}}{VISIT}"
      rf"|{VISIT}.{{0,30}}{AFTER_PAY}"
      r"|\bfirst\b.{0,10}\bpay\b.{0,60}\b(then|visit|address)\b"
-     r"|\bpay\b.{0,50}\bfirst\b.{0,20}\bthen\b"
-     r"|\bpehle\W+(\w+\W+){0,2}(advance|payment|paisa|token|pay)\b",
+     r"|\bpay\b.{0,50}\bfirst\b.{0,20}\bthen\b",
      "Asks for money before you've seen the flat."),
     ("token_hold", 25,
      r"\b(token|booking|blocking|holding)\b.{0,40}\b(hold|block|reserve)\b"
      rf"|{MONEY}.{{0,25}}\b(to|for)\s+(hold|block|reserv\w+)\b"
-     rf"|\b(pay|send|transfer|deposit)\b.{{0,15}}{MONEY}.{{0,30}}\b(keep|hold|block|reserve)\b"
-     rf"|\b(hold|block|book)\b.{{0,20}}{MONEY}\s+(bhej\w*|karo?|de do)\b"
-     rf"|{MONEY}.{{0,20}}\b(bhej\w*|karo?|de do)\b.{{0,40}}\b(hold|block|book)\b",
+     rf"|\b(pay|send|transfer|deposit)\b.{{0,15}}{MONEY}.{{0,30}}\b(keep|hold|block|reserve)\b",
      "Asks for a token amount to 'hold' the flat."),
     ("upi_upfront", 10,
      r"\b(upi|gpay|google pay|phonepe|paytm)\b.{0,40}\b(advance|token|deposit|first)\b"
@@ -59,19 +56,17 @@ PHRASE_RULES = [
      "Owner says they're in the forces and posted elsewhere, a very common scam story."),
     ("keys_courier", 30,
      r"\bkeys?\b.{0,40}\b(courier\w*|parcel\w*|deliver\w*)\b"
-     r"|\b(courier|parcel|deliver)\b.{0,30}\bkeys?\b"
-     r"|\bchaa?bh?i\b.{0,20}\bcourier\b",
+     r"|\b(courier|parcel|deliver)\b.{0,30}\bkeys?\b",
      "Offers to courier the keys instead of meeting."),
     ("owner_abroad", 15,
-     r"\b(owner|i am|i'm)\b.{0,30}\b(abroad|out of (the )?(country|india)|in (the )?(us|usa|uk|dubai|canada))\b"
-     r"|\bmain\b.{0,20}\b(usa|uk|dubai|canada) (mein|me)\b",
+     r"\b(owner|i am|i'm)\b.{0,30}\b(abroad|out of (the )?(country|india)|in (the )?(us|usa|uk|dubai|canada))\b",
      "Owner is said to be abroad."),
     ("cannot_show", 15,
      r"\b(can't|cannot|can not|unable to)\s+(come|show)\b"
-     r"|\bnot in (the )?(city|town)\b|\bout of station\b|\bdikha nahi sakta\b",
+     r"|\bnot in (the )?(city|town)\b|\bout of station\b",
      "Says they can't show the flat themselves."),
     ("gate_pass_fee", 35,
-     rf"\b(gate|visitor|entry) ?pass\b.{{0,40}}({MONEY}|{FEE}|\b(paisa|pay)\b)"
+     rf"\b(gate|visitor|entry) ?pass\b.{{0,40}}({MONEY}|{FEE}|\bpay\b)"
      r"|\bpay\b.{0,30}\b(gate|visitor|entry) ?pass\b",
      "Asks you to pay for a gate or visitor pass."),
     ("visit_fee", 30,
@@ -102,8 +97,6 @@ RULE_MESSAGES = {rule_id: message for rule_id, _, _, message in PHRASE_RULES}
 
 # "Do not pay ...", "never pay ...", "no gate pass fee". "Don't worry" is not a warning.
 NEGATION_BEFORE = re.compile(r"\b(do not|don't|dont|never|nobody|no one)\b(?! worry)|\b(no|not)\s+(\w+\s+)?$")
-# Hinglish puts it after: "token mat dena", "charge nahi hai".
-NEGATION_AFTER = re.compile(r"\b(mat|nahi|nahin)\b")
 # "Beware of ...", "it is a scam", but not "this is not a scam".
 WARNING = re.compile(r"\bbeware\b|(?<!\bno )(?<!\bnot )(?<!\bnot a )\b(scam\w*|fraud\w*)\b")
 
@@ -115,12 +108,8 @@ def _sentences(text: str) -> list[str]:
 
 
 def _is_negated(sentence: str, match: re.Match) -> bool:
-    """Looks for a negation in the same comma-separated part of the sentence."""
-    before = sentence[:match.start()].split(", ")[-1]
-    after = sentence[match.end():].split(", ")[0]
-    inside = match.group(0)
-    return bool(NEGATION_BEFORE.search(before) or NEGATION_AFTER.search(after)
-                or re.search(r"\bmat\b", inside))
+    """Looks for a negation earlier in the same comma-separated part of the sentence."""
+    return bool(NEGATION_BEFORE.search(sentence[:match.start()].split(", ")[-1]))
 
 
 def phrase_signals(text: str) -> list[Signal]:
@@ -137,7 +126,7 @@ AMOUNT_RX = re.compile(
     r"(?:(?P<currency>₹|\brs\.?|\binr)\s*|(?<![\d,.]))(?P<number>\d+(?:,\d+)*(?:\.\d+)?)"
     r"(?:\s*(?P<unit>k|thousand|lakhs?|lacs?|l)\b)?", re.I)
 UNITS = {"k": 1_000, "thousand": 1_000, "l": 100_000, "lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000}
-RENT_WORDS = r"\brent|\bkiraya|\bper month|\bmonthly|/month"
+RENT_WORDS = r"\brent|\bper month|\bmonthly|/month"
 OTHER_WORDS = r"\b(?:deposit|advance|token|booking|hold|block|maintenance|brokerage|fee|charge|refund)"
 LABEL_RX = re.compile(rf"(?P<rent>{RENT_WORDS})|(?P<other>{OTHER_WORDS})", re.I)
 
@@ -245,14 +234,6 @@ def find_phones(text: str) -> list[str]:
 
 
 COMPLAINT_RX = re.compile(r"\b(scam|scammer|fraud|fake|cheat(ed|ing)?|complaint|police|lost (my )?money)\b", re.I)
-
-
-INDIC_SCRIPT = re.compile(r"[\u0900-\u0DFF]{2,}")
-
-
-def has_indic_script(text: str) -> bool:
-    """Hindi, Telugu, Tamil and the other Indian scripts. The rules above can't read these."""
-    return bool(INDIC_SCRIPT.search(text))
 
 
 GONE_RX = re.compile(r"\b(page is gone|permanently removed|no longer (available|active)|(property|listing) "

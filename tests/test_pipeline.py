@@ -107,12 +107,12 @@ def test_link_labels_have_no_line_breaks_or_brackets():
 
 
 GEMINI = pipeline.Keys(gemini="not-a-real-key")
-TELUGU_SCAM = "సార్ ఫ్లాట్ చూడాలంటే ముందు 2000 పంపండి"
+MISSED_BY_RULES = "Pay refundable 2500 for visiting pass, guard will not allow without pass"
 
 
-def test_telugu_scam_is_caught_without_any_key():
-    checks, verdict = run(TELUGU_SCAM, pipeline.Keys())
-    assert checks["Listing wording"]["status"] == "no data" and "English" in checks["Listing wording"]["detail"]
+def test_scam_the_rules_miss_is_caught_by_the_model():
+    checks, verdict = run(MISSED_BY_RULES, pipeline.Keys())
+    assert checks["Listing wording"]["status"] == "ok"
     assert checks["Trained model"]["status"] == "flagged"
     assert verdict["verdict"] == "MEDIUM_RISK"
 
@@ -130,10 +130,10 @@ def test_a_pattern_found_twice_is_scored_once(monkeypatch):
 
 def test_gemini_can_add_a_pattern_the_rules_missed(monkeypatch):
     async def finds(client, text, key):
-        return [{"id": "pay_before_visit", "quote": "ముందు 2000 పంపండి"}]
+        return [{"id": "gate_pass_fee", "quote": "Pay refundable 2500 for visiting pass"}]
 
     monkeypatch.setattr(pipeline.llm, "find_tactics", finds)
-    checks, verdict = run(TELUGU_SCAM, GEMINI)
+    checks, verdict = run(MISSED_BY_RULES, GEMINI)
     assert checks["Message read by Gemini"]["status"] == "flagged"
     assert checks["Trained model"]["signals"] == []  # already counted
     assert verdict["risk"] == 35

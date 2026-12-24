@@ -165,9 +165,6 @@ async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncItera
     found = signals.phrase_signals(listing.text)
     if found:
         wording = Check("Listing wording", "ok", f"Matched {len(found)} known scam pattern(s).")
-    elif has_message(listing.text) and signals.has_indic_script(raw):
-        wording = Check("Listing wording", "no data",
-                        "The fixed rules only read English and Hindi in English letters. The checks below read this message.")
     elif has_message(listing.text):
         wording = Check("Listing wording", "ok", "No known scam phrases.")
     else:

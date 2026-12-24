@@ -33,9 +33,9 @@ the number goes dead.
 
 | check | how | weight |
 |-------|-----|-------:|
-| Listing wording | regex rules in English and romanised Hindi: pay before visit, token to hold, gate-pass fee, visit charge, QR-code "refund", defence-officer transfer, keys by courier, owner abroad, urgency and a few more. Warnings such as "never pay before visiting" are recognised and ignored | 10-35 each |
-| Message read by Gemini | with a key: looks for the same patterns in any language. Each one needs a quote that is really in the message, and it can only add risk | same as the rule |
-| Trained model | TF-IDF + logistic regression on English, Hindi and Telugu messages. Counts only if nothing above fired | 20 |
+| Listing wording | regex rules: pay before visit, token to hold, gate-pass fee, visit charge, QR-code "refund", defence-officer transfer, keys by courier, owner abroad, urgency and a few more. Warnings such as "never pay before visiting" are recognised and ignored | 10-35 each |
+| Message read by Gemini | with a key: looks for the same patterns. Each one needs a quote that is really in the message, and it can only add risk | same as the rule |
+| Trained model | TF-IDF + logistic regression on scam and genuine messages. Counts only if nothing above fired | 20 |
 | Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls the rents (not the deposits) from the results, compares with the cheapest tenth of them (needs at least 8) | 10 if under 80% of it, 30 if under 40% |
 | Complaints about the number | web search for the number with scam/fraud words; only counts a page if the number and the complaint are in the same snippet | 40 |
 | Copied description | searches for a distinctive sentence from the description and keeps only pages that contain its first 8 words; the same text elsewhere with a *different* number is a cloned listing. Text that a site writes itself is ignored | 35 |
@@ -92,18 +92,18 @@ does on real messages. Half of each set is scams, which is far more than in real
 
 | set | check | precision | recall | scams caught | genuine flagged |
 |-----|-------|----------:|-------:|-------------:|----------------:|
-| test (70) | original rules | 0.29 | 0.06 | 2/35 | 5/35 |
-| test (70) | current rules | 0.94 | 0.43 | 15/35 | 1/35 |
-| **test (70)** | **rules + trained model** | **0.96** | **0.74** | 26/35 | 1/35 |
-| Hindi and Telugu script (20) | rules | - | 0.00 | 0/10 | 0/10 |
-| Hindi and Telugu script (20) | rules + trained model | 0.78 | 0.70 | 7/10 | 2/10 |
+| test (52) | original rules | 0.29 | 0.08 | 2/24 | 5/28 |
+| test (52) | current rules | 0.92 | 0.50 | 12/24 | 1/28 |
+| **test (52)** | **rules + trained model** | **0.94** | **0.67** | 16/24 | 1/28 |
 
 - The model never saw the test messages in training, and its threshold comes from cross-validation on the
-  training rows. There it caught 45% of scams, so 26/35 is probably optimistic.
-- Logistic regression, a linear SVM, naive Bayes and a random forest were compared. The test scores were
-  visible while choosing the training weights and the false-alarm limit.
-- The rule for scams aimed at owners was written after the test mistakes had been read. It added 1 of the 15.
-- The rules were written against the dev set (35/35 there), so that score means nothing by itself.
+  57 training messages. There it caught 26% of scams at 10% false alarms, so it is a weak backup for the
+  rules until there is more real data.
+- Sentence embeddings did better in the same cross-validation (LaBSE + SVM: 81%), but such a model is too
+  large for a server with 512 MB. The test scores were visible while choosing the training weights and the
+  false-alarm limit.
+- The rule for scams aimed at owners was written after the test mistakes had been read. It added 1 of the 12.
+- The rules were written against the dev set (27/27 there), so that score means nothing by itself.
 - None of 3,018 real everyday texts that weren't used in training were flagged.
 - The Gemini reading isn't measured yet: `python eval/evaluate_gemini.py`.
 
@@ -159,10 +159,9 @@ tests/
 
 ## Known limits
 
-- 9 of 35 scams in the synthetic test set are still missed. Treat "low risk" as "nothing obvious", and
+- 8 of 24 scams in the synthetic test set are still missed. Treat "low risk" as "nothing obvious", and
   never pay before seeing the flat and the owner's ID.
-- Hindi and Telugu script were trained on only 20 messages each, and 2 of 10 genuine ones were flagged.
-  Other Indian languages need a Gemini key.
+- English only.
 - A careful scammer with a fair rent and a fresh number will pass.
 - An unrelated negative in the same part of a sentence can hide a scam: "Don't miss this flat pay
   token 5000 to hold" and "100% genuine no fraud pay Rs 5000 to hold" are both missed.

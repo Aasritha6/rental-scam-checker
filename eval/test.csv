@@ -23,17 +23,6 @@ test-021,scam,synthetic,en,link,"Please complete the booking on this Airbnb link
 test-022,scam,synthetic,en,link,Install AnyDesk so that I can help you fill the tenant form and complete the payment of the holding amount.
 test-023,scam,synthetic,en,subtle,Fully furnished 3BHK sea view in Bandra only 18000. I am out of station so video tour only. Transfer deposit and flat is yours.
 test-024,scam,synthetic,en,subtle,"No need to visit, photos are 100% real. Just pay the first month and I will send the location of the key box."
-test-025,scam,synthetic,hinglish,army,"Main fauj mein hoon, abhi posting Leh mein hai. Flat khali hai, aap advance bhej do, chaabi mera aadmi de dega."
-test-026,scam,synthetic,hinglish,token_hold,"Bhaiya bahut log line mein hain. Aap 2000 bhej do toh main flat aapke liye rok dunga, baaki paisa shifting ke time."
-test-027,scam,synthetic,hinglish,token_hold,"Token daal dijiye abhi, warna kal subah doosri party ko de denge. Dekhna baad mein aaram se."
-test-028,scam,synthetic,hinglish,gate_pass,"Society mein entry ke liye gate pass banega, 2200 lagega. Paisa visit ke baad wapas mil jayega."
-test-029,scam,synthetic,hinglish,gate_pass,"Madam gate pass ka paisa pehle online karna padega, tabhi guard andar aane dega."
-test-030,scam,synthetic,hinglish,visit_fee,"Flat dikhane ka 500 charge hai, pehle Paytm karo phir address bhejta hoon."
-test-031,scam,synthetic,hinglish,qr_refund,"Aapka paisa wapas karna hai, QR scan karo aur PIN daalo, turant account mein aa jayega."
-test-032,scam,synthetic,hinglish,abroad,"Main abhi Canada mein hoon, flat mera khali pada hai. Deposit transfer kar do, chabi courier se aa jayegi."
-test-033,scam,synthetic,hinglish,paperwork,"Agreement banwane ke liye 1500 bhejo, uske baad hi owner ka number milega."
-test-034,scam,synthetic,hinglish,subtle,"Visit ki zaroorat nahi hai, video dekh lo. Aaj hi payment kar do, kal shift ho jao."
-test-035,scam,synthetic,hinglish,membership,"1200 registration fees jama karo, 10 flat ke owner number turant milenge."
 test-036,genuine,synthetic,en,warning,Please do not send money to anyone claiming to be me. I never ask for a token before you have seen the flat.
 test-037,genuine,synthetic,en,warning,"Beware of people posing as army officers and asking for advance. Our office is on the main road, come and see the flat first."
 test-038,genuine,synthetic,en,warning,"Fraud alert from the society: nobody will ever charge you for a gate pass. Entry for flat visits is free, just show your ID."
@@ -62,10 +51,3 @@ test-060,genuine,synthetic,en,listing,"PG for girls in Kota, single and double s
 test-061,genuine,synthetic,en,listing,"Independent house, 2 bedrooms, borewell and Cauvery water, covered car parking. Only vegetarians. Call after 7 pm to fix a time to see it."
 test-062,genuine,synthetic,en,query,Is the 3BHK still available? We are a family of four and would like to see it on Sunday before talking about the advance.
 test-063,genuine,synthetic,en,query,Can I pay half the deposit now that we have signed and the other half when I get the keys on the 1st?
-test-064,genuine,synthetic,hinglish,warning,"Bhai kisi ko bhi flat dekhe bina paisa mat bhejna, aajkal bahut fraud chal raha hai."
-test-065,genuine,synthetic,hinglish,warning,"Gate pass ke naam par koi paisa maange toh mat dena, hamari society mein entry free hai."
-test-066,genuine,synthetic,hinglish,deposit,"Rent 15000 hai aur deposit 30000. Pehle aake flat dekh lo, pasand aaye toh agreement ke din de dena."
-test-067,genuine,synthetic,hinglish,visit,"Kal shaam 5 baje aa jao, main flat par hi milunga. Chabi mere paas hai."
-test-068,genuine,synthetic,hinglish,visit,"Flat dekhne ka koi charge nahi hai, Sunday ko family ke saath aa jaiye."
-test-069,genuine,synthetic,hinglish,army,"Papa army se retire hue hain, hum upar wale floor pe rehte hain. Neeche ka floor kiraye par dena hai, kabhi bhi aake dekh lo."
-test-070,genuine,synthetic,hinglish,existing,"Is mahine ka rent aaj GPay kar diya hai, screenshot bhej raha hoon. Geyser theek karwa dijiye."

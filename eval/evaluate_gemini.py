@@ -1,6 +1,6 @@
 """How well the message check does with Gemini reading the message too.
 
-    GEMINI_API_KEY=... python eval/evaluate_gemini.py [test|indic_test|dev]
+    GEMINI_API_KEY=... python eval/evaluate_gemini.py [test|dev]
 
 Makes one Gemini call per message and waits between calls, because free keys have a per-minute limit.
 """

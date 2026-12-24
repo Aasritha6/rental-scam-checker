@@ -1,7 +1,7 @@
 """Gemini, called over REST. Used for three things:
 
 1. pulling rent/city/address out of free text when the regexes can't;
-2. reading the message, in any language, for the same scam patterns the fixed rules look for;
+2. reading the message for the same scam patterns the fixed rules look for;
 3. writing the plain-English explanation of a verdict.
 
 It can only add patterns from the fixed list, with a quote that must be in the message. The
@@ -75,12 +75,12 @@ async def find_tactics(client: httpx.AsyncClient, text: str, key: str) -> list[d
         "required": ["id", "quote"],
     }}
     patterns = "\n".join(f"- {rule_id}: {message}" for rule_id, message in RULE_MESSAGES.items())
-    prompt = f"""Below is a message or listing about renting a flat in India, in any language.
+    prompt = f"""Below is a message or listing about renting a flat in India.
 List which of these scam patterns the writer is using on the reader:
 {patterns}
 
 Rules:
-- Copy the exact words that show the pattern into "quote", in the original language, at most 15 words.
+- Copy the exact words that show the pattern into "quote", at most 15 words.
 - Return an empty list if none fits. Most messages are genuine.
 - These are normal: a deposit after seeing the flat or signing, stating the rent or deposit, a real visit,
   a tenant paying rent for a flat they already live in, and warnings about scams.
