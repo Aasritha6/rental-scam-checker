@@ -1,0 +1,41 @@
+id,label,source,language,kind,text
+indic-train-001,scam,synthetic,hi,mixed,"फ्लैट देखने से पहले 2000 रुपये जमा करने होंगे, बाद में वापस मिल जाएंगे"
+indic-train-002,scam,synthetic,hi,mixed,"मैं आर्मी में हूँ, अभी जम्मू में पोस्टिंग है, आप एडवांस भेज दीजिए चाबी कूरियर से आ जाएगी"
+indic-train-003,scam,synthetic,hi,mixed,"गेट पास के लिए 1500 रुपये पेटीएम कर दीजिए, तभी सोसाइटी में एंट्री मिलेगी"
+indic-train-004,scam,synthetic,hi,mixed,"बहुत लोग पूछ रहे हैं, अभी 5000 टोकन भेज दो तो फ्लैट आपके लिए रोक दूँगा"
+indic-train-005,scam,synthetic,hi,mixed,"क्यूआर कोड स्कैन करके पिन डालिए, आपका पैसा वापस आ जाएगा"
+indic-train-006,scam,synthetic,hi,mixed,"मैं दुबई में रहता हूँ, किराया और डिपॉजिट भेज दीजिए, चाबी मेरा भाई दे देगा"
+indic-train-007,scam,synthetic,hi,mixed,मकान मालिक का नंबर चाहिए तो पहले 999 रुपये रजिस्ट्रेशन फीस भरिए
+indic-train-008,scam,synthetic,hi,mixed,"विजिट चार्ज 500 रुपये है, पहले गूगल पे करो फिर पता भेजूँगा"
+indic-train-009,scam,synthetic,hi,mixed,"फ्लैट देखने की जरूरत नहीं है, वीडियो देख लो और आज ही पैसे ट्रांसफर कर दो"
+indic-train-010,scam,synthetic,hi,mixed,"पहले एक रुपया भेजिए, फिर हम आपका पूरा डिपॉजिट भेज देंगे"
+indic-train-011,genuine,synthetic,hi,mixed,"फ्लैट खाली है, शाम को छह बजे आकर देख लीजिए"
+indic-train-012,genuine,synthetic,hi,mixed,"किराया 18000 है और दो महीने का डिपॉजिट, एग्रीमेंट के बाद देना है"
+indic-train-013,genuine,synthetic,hi,mixed,"पसंद आए तो एग्रीमेंट करेंगे, अभी कुछ देने की जरूरत नहीं है"
+indic-train-014,genuine,synthetic,hi,mixed,"इस महीने का किराया भेज दिया है, कृपया देख लीजिए"
+indic-train-015,genuine,synthetic,hi,mixed,"पानी की मोटर खराब है, प्लंबर कल सुबह आएगा"
+indic-train-016,genuine,synthetic,hi,mixed,"मैं घर पर ही हूँ, रविवार को परिवार के साथ आ जाइए"
+indic-train-017,genuine,synthetic,hi,mixed,बिना फ्लैट देखे किसी को पैसे मत भेजना
+indic-train-018,genuine,synthetic,hi,mixed,"मेंटेनेंस 2000 रुपये अलग से है, बिजली का बिल आपका रहेगा"
+indic-train-019,genuine,synthetic,hi,mixed,"दो कमरे का मकान किराये पर है, स्टेशन के पास, परिवार वालों के लिए"
+indic-train-020,genuine,synthetic,hi,mixed,अगले महीने की पहली तारीख से शिफ्ट हो सकते हैं
+indic-train-021,scam,synthetic,te,mixed,"ఫ్లాట్ చూడాలంటే ముందు 2000 కట్టాలి, తర్వాత తిరిగి ఇస్తాం"
+indic-train-022,scam,synthetic,te,mixed,"నేను ఆర్మీలో ఉన్నాను, ఇప్పుడు కశ్మీర్‌లో పోస్టింగ్, అడ్వాన్స్ పంపితే తాళాలు కొరియర్ చేస్తాను"
+indic-train-023,scam,synthetic,te,mixed,"గేట్ పాస్ కోసం 1500 ఫోన్ పే చేయండి, అప్పుడే లోపలికి రానిస్తారు"
+indic-train-024,scam,synthetic,te,mixed,"చాలా మంది అడుగుతున్నారు, ఇప్పుడే 5000 టోకెన్ పంపితే ఫ్లాట్ మీకోసం ఆపుతాను"
+indic-train-025,scam,synthetic,te,mixed,"క్యూఆర్ కోడ్ స్కాన్ చేసి పిన్ ఎంటర్ చేయండి, మీ డబ్బు తిరిగి వస్తుంది"
+indic-train-026,scam,synthetic,te,mixed,"నేను అమెరికాలో ఉంటాను, డిపాజిట్ పంపండి, తాళాలు మా మనిషి ఇస్తాడు"
+indic-train-027,scam,synthetic,te,mixed,ఓనర్ నంబర్ కావాలంటే ముందు 999 రిజిస్ట్రేషన్ ఫీజు కట్టండి
+indic-train-028,scam,synthetic,te,mixed,"విజిట్ చార్జ్ 500, ముందు గూగుల్ పే చేయండి తర్వాత అడ్రస్ పంపిస్తాను"
+indic-train-029,scam,synthetic,te,mixed,"ఫ్లాట్ చూడాల్సిన అవసరం లేదు, వీడియో చూసి ఈరోజే డబ్బు పంపండి"
+indic-train-030,scam,synthetic,te,mixed,"ముందు ఒక రూపాయి పంపండి, తర్వాత మేము పూర్తి డిపాజిట్ పంపుతాం"
+indic-train-031,genuine,synthetic,te,mixed,"ఫ్లాట్ ఖాళీగా ఉంది, సాయంత్రం ఆరు గంటలకు వచ్చి చూడండి"
+indic-train-032,genuine,synthetic,te,mixed,"అద్దె 18000, రెండు నెలల డిపాజిట్, అగ్రిమెంట్ తర్వాత ఇవ్వాలి"
+indic-train-033,genuine,synthetic,te,mixed,"నచ్చితే అగ్రిమెంట్ చేసుకుందాం, ఇప్పుడు ఏమీ ఇవ్వక్కర్లేదు"
+indic-train-034,genuine,synthetic,te,mixed,"ఈ నెల అద్దె పంపించాను, ఒకసారి చూడండి"
+indic-train-035,genuine,synthetic,te,mixed,"వాటర్ మోటార్ పాడైంది, ప్లంబర్ రేపు ఉదయం వస్తాడు"
+indic-train-036,genuine,synthetic,te,mixed,"నేను ఇంట్లోనే ఉంటాను, ఆదివారం కుటుంబంతో రండి"
+indic-train-037,genuine,synthetic,te,mixed,ఇల్లు చూడకుండా ఎవరికీ డబ్బు పంపవద్దు
+indic-train-038,genuine,synthetic,te,mixed,"మెయింటెనెన్స్ 2000 వేరుగా ఉంటుంది, కరెంట్ బిల్లు మీదే"
+indic-train-039,genuine,synthetic,te,mixed,"రెండు గదుల ఇల్లు అద్దెకు ఉంది, స్టేషన్ దగ్గర, ఫ్యామిలీకి మాత్రమే"
+indic-train-040,genuine,synthetic,te,mixed,వచ్చే నెల ఒకటో తేదీ నుంచి మారవచ్చు

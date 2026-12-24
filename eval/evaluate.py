@@ -1,9 +1,9 @@
 """Precision and recall of the wording rules on the labelled messages.
 
-    python eval/evaluate.py            # table for both sets
+    python eval/evaluate.py            # table for all sets
     python eval/evaluate.py --errors   # also list the mistakes on the dev set
 
-Only the wording rules are measured: no network, no LLM. A message counts as
+The wording rules and the trained model are measured: no network, no LLM. A message counts as
 flagged when its risk is 20 or more, which is where the verdict becomes MEDIUM_RISK.
 """
 from __future__ import annotations
@@ -16,6 +16,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 
 from rental_scam_checker.signals import phrase_signals  # noqa: E402
+from rental_scam_checker import classifier  # noqa: E402
 from original_rules import original_risk  # noqa: E402
 
 FLAG_AT = 20
@@ -23,6 +24,11 @@ FLAG_AT = 20
 
 def current_risk(text: str) -> int:
     return min(100, sum(s.weight for s in phrase_signals(text)))
+
+
+def risk_with_model(text: str) -> int:
+    """As in the app: the model adds 20 when the rules found nothing."""
+    return current_risk(text) or (20 if classifier.is_scam(text) else 0)
 
 
 def load(split: str) -> list[dict]:
@@ -53,8 +59,8 @@ def measure(rows: list[dict], risk) -> dict:
 def main() -> None:
     print("| set | rules | precision | recall | scams caught | genuine flagged |")
     print("|-----|-------|----------:|-------:|-------------:|----------------:|")
-    for split in ("dev", "test"):
-        for name, risk in (("original", original_risk), ("current", current_risk)):
+    for split in ("dev", "test", "indic_test"):
+        for name, risk in (("original", original_risk), ("current", current_risk), ("current + model", risk_with_model)):
             m = measure(load(split), risk)
             print(f"| {split} | {name} | {m['precision']:.2f} | {m['recall']:.2f} "
                   f"| {m['caught']}/{m['scams']} | {m['false_alarms']}/{m['genuine']} |")

@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from rental_scam_checker import llm, signals, sources
+from rental_scam_checker import classifier, llm, signals, sources
 from rental_scam_checker.signals import Signal
 
 # What a slow, broken or unreachable service can raise. ValueError covers a reply that isn't JSON.
@@ -87,8 +87,11 @@ def distinctive_sentence(text: str) -> str | None:
 
 def has_message(text: str) -> bool:
     """False when the input is only a link or a phone number."""
-    without_links = re.sub(r"https?://\S+", " ", text)
-    return len(re.findall(r"[^\W\d_]{2,}", without_links)) >= 5
+    return sum(any(c.isalpha() for c in word) for word in without_links(text).split()) >= 5
+
+
+def without_links(text: str) -> str:
+    return re.sub(r"https?://\S+", " ", text)
 
 
 def link(page: dict) -> dict:
@@ -135,6 +138,8 @@ async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncItera
     if listing.url:
         try:
             page = await sources.scrape(client, listing.url, keys.anakin)
+            if signals.is_gone(page["markdown"]):
+                raise sources.SourceError("this listing has been taken down")
             listing.text = f"{raw}\n{page['markdown'][:6000]}"
             j = page["json"]
             listing.phone = listing.phone or signals.normalize_phone(str(j.get("phone") or j.get("contactNumber") or "")) \
@@ -160,11 +165,22 @@ async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncItera
     found = signals.phrase_signals(listing.text)
     if found:
         wording = Check("Listing wording", "ok", f"Matched {len(found)} known scam pattern(s).")
+    elif has_message(listing.text) and signals.has_indic_script(raw):
+        wording = Check("Listing wording", "no data",
+                        "The fixed rules only read English and Hindi in English letters. The checks below read this message.")
     elif has_message(listing.text):
         wording = Check("Listing wording", "ok", "No known scam phrases.")
     else:
         wording = Check("Listing wording", "no data", "No message text to check.")
     yield record(wording, found)
+
+    # Two more readings of the same message. Gemini runs with a key; the small model always runs.
+    if has_message(listing.text) and keys.gemini:
+        check, extra = await _gemini_check(client, keys.gemini, listing.text, {s.id for s in found})
+        yield record(check, extra)
+        found = found + extra
+    if has_message(raw):  # trained on messages, not on whole web pages
+        yield record(*_model_check(without_links(raw), bool(found)))
 
     # 4-7. web checks, run concurrently and reported as each finishes
     tasks = []
@@ -189,7 +205,9 @@ async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncItera
 
     # 8. score from rules, explanation from the LLM
     # Loading the page only supplies text for the other checks, so it isn't evidence itself.
-    completed = sum(c.status in ("ok", "flagged") for c in checks if c.name != "Listing page")
+    # The three readings of the message are one piece of evidence between them.
+    done = {c.name for c in checks if c.status in ("ok", "flagged")} - {"Listing page"}
+    completed = len(done - MESSAGE_CHECKS) + bool(done & MESSAGE_CHECKS)
     risk, verdict = signals.score(fired, completed)
     result = {"verdict": verdict, "risk": risk, "signals": [asdict(s) for s in fired], "summary": "", "next_steps": []}
     if keys.gemini:
@@ -200,6 +218,32 @@ async def _verify(raw: str, keys: Keys, client: httpx.AsyncClient) -> AsyncItera
         except Exception as exc:  # noqa: BLE001 - verdict stands without the prose
             result["summary"] = f"(No explanation: {exc})"
     yield {"type": "verdict", "data": result}
+
+
+MESSAGE_CHECKS = {"Listing wording", "Message read by Gemini", "Trained model"}
+
+
+async def _gemini_check(client, key, text: str, already_found: set[str]):
+    name = "Message read by Gemini"
+    try:
+        tactics = await llm.find_tactics(client, text, key)
+    except Exception as exc:  # noqa: BLE001 - the other checks stand without it
+        return Check(name, "no data", f"This check didn't finish ({exc or type(exc).__name__})."), []
+    found = [Signal(t["id"], signals.RULE_WEIGHTS[t["id"]], f"{signals.RULE_MESSAGES[t['id']]} (\"{t['quote']}\")")
+             for t in tactics if t["id"] not in already_found]
+    if found:
+        return Check(name, "ok", f"Found {len(found)} scam pattern(s) the fixed rules missed."), found
+    return Check(name, "ok", "Agrees with the fixed rules." if tactics else "Found no scam pattern."), []
+
+
+def _model_check(message: str, already_flagged: bool):
+    name = "Trained model"
+    if not classifier.is_scam(message):
+        return Check(name, "ok", "Doesn't read like the scam messages it was trained on."), []
+    if already_flagged:  # the same message must not be counted twice
+        return Check(name, "ok", "Also reads this as a scam message."), []
+    return Check(name, "ok", "Reads like a scam message."), [
+        Signal("model_scam", 20, "The wording is close to known scam messages, though no single phrase gives it away.")]
 
 
 async def _run(name: str, coro, on_result):
@@ -216,9 +260,12 @@ async def _rent_check(client, key, listing: Listing, area: str):
     def done(pages):
         comps = [r for p in pages for r in signals.rents_in(p["snippet"] + "\n" + p["title"])]
         sig = signals.rent_signal(listing.rent, comps)
-        detail = (f"Compared ₹{listing.rent:,.0f} with {len(comps)} rents found for {area}."
-                  if len(comps) >= 3 else f"Found only {len(comps)} comparable rent(s) for {area}; not enough to judge.")
-        return Check("Rent vs. the area", "ok" if len(comps) >= 3 else "no data", detail, [link(p) for p in pages[:3]]), _sig([sig])
+        comps = signals.plausible_rents(comps)
+        enough = len(comps) >= signals.MIN_COMPARABLES
+        detail = (f"Compared ₹{listing.rent:,.0f} with {len(comps)} rents found for {area}, "
+                  f"from ₹{min(comps):,.0f} to ₹{max(comps):,.0f}."
+                  if enough else f"Found only {len(comps)} comparable rent(s) for {area}; not enough to judge.")
+        return Check("Rent vs. the area", "ok" if enough else "no data", detail, [link(p) for p in pages[:3]]), _sig([sig])
 
     return await _run("Rent vs. the area", sources.search(client, q, key), done)
 
@@ -248,11 +295,13 @@ async def _reuse_check(client, key, listing: Listing):
 
 async def _clone_check(client, key, listing: Listing, sentence: str):
     def done(pages):
-        pages = signals.pages_with_sentence(sentence, pages)
+        pages = [p for p in signals.pages_with_sentence(sentence, pages) if p.get("url") != listing.url]
         if not pages:
             return Check("Copied description", "no data", "The search found no page with this description."), []
-        sig = signals.clone_signal(listing.phone, listing.domain or "_none_", sentence, pages)
-        return Check("Copied description", "ok", sig.message if sig else "Description not found elsewhere.",
+        if signals.is_site_text(pages):
+            return Check("Copied description", "no data", "The website wrote this text itself, so it proves nothing."), []
+        sig = signals.clone_signal(listing.phone, sentence, pages)
+        return Check("Copied description", "ok", sig.message if sig else "Not found with a different contact number.",
                      [link(p) for p in pages[:3]] if sig else []), _sig([sig])
 
     return await _run("Copied description", sources.search(client, f'"{sentence}"', key), done)

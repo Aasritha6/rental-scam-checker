@@ -14,11 +14,12 @@ def no_llm(monkeypatch):
 
     monkeypatch.setattr(pipeline.llm, "extract_details", fail)
     monkeypatch.setattr(pipeline.llm, "explain", fail)
+    monkeypatch.setattr(pipeline.llm, "find_tactics", fail)
 
 
-def run(text):
+def run(text, keys=None):
     async def collect():
-        return [event async for event in pipeline.verify(text)]
+        return [event async for event in pipeline.verify(text, keys)]
 
     events = asyncio.run(collect())
     checks = {e["data"]["name"]: e["data"] for e in events if e["type"] == "check"}
@@ -103,3 +104,54 @@ def test_unrelated_search_result_is_not_a_copied_description(monkeypatch):
 def test_link_labels_have_no_line_breaks_or_brackets():
     link = pipeline.link({"title": "2 BHK Flats · [\n\t  Koramangala](x)", "url": "https://example.com"})
     assert link == {"label": "2 BHK Flats · Koramangala (x)", "url": "https://example.com"}
+
+
+GEMINI = pipeline.Keys(gemini="not-a-real-key")
+TELUGU_SCAM = "సార్ ఫ్లాట్ చూడాలంటే ముందు 2000 పంపండి"
+
+
+def test_telugu_scam_is_caught_without_any_key():
+    checks, verdict = run(TELUGU_SCAM, pipeline.Keys())
+    assert checks["Listing wording"]["status"] == "no data" and "English" in checks["Listing wording"]["detail"]
+    assert checks["Trained model"]["status"] == "flagged"
+    assert verdict["verdict"] == "MEDIUM_RISK"
+
+
+def test_a_pattern_found_twice_is_scored_once(monkeypatch):
+    async def same_pattern(client, text, key):
+        return [{"id": "keys_courier", "quote": "keys by courier"}]
+
+    text = "I will send the keys by courier to your home address"
+    _, rules_only = run(text, pipeline.Keys())
+    monkeypatch.setattr(pipeline.llm, "find_tactics", same_pattern)
+    _, both = run(text, GEMINI)
+    assert both["risk"] == rules_only["risk"] == 30
+
+
+def test_gemini_can_add_a_pattern_the_rules_missed(monkeypatch):
+    async def finds(client, text, key):
+        return [{"id": "pay_before_visit", "quote": "ముందు 2000 పంపండి"}]
+
+    monkeypatch.setattr(pipeline.llm, "find_tactics", finds)
+    checks, verdict = run(TELUGU_SCAM, GEMINI)
+    assert checks["Message read by Gemini"]["status"] == "flagged"
+    assert checks["Trained model"]["signals"] == []  # already counted
+    assert verdict["risk"] == 35
+
+
+def test_reading_one_message_three_ways_is_still_one_piece_of_evidence(monkeypatch):
+    async def finds_nothing(client, text, key):
+        return []
+
+    monkeypatch.setattr(pipeline.llm, "find_tactics", finds_nothing)
+    _, verdict = run("The flat is on the second floor and has two balconies", GEMINI)
+    assert verdict["verdict"] == "INCONCLUSIVE"
+
+
+def test_removed_listing_says_so(monkeypatch):
+    async def gone(client, url, key):
+        return {"markdown": "This page is gone. This page has been permanently removed.", "json": {}}
+
+    monkeypatch.setattr(sources, "scrape", gone)
+    checks, _ = run("https://housing.com/rent/1", pipeline.Keys())
+    assert "taken down" in checks["Listing page"]["detail"]

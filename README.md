@@ -34,15 +34,17 @@ the number goes dead.
 | check | how | weight |
 |-------|-----|-------:|
 | Listing wording | regex rules in English and romanised Hindi: pay before visit, token to hold, gate-pass fee, visit charge, QR-code "refund", defence-officer transfer, keys by courier, owner abroad, urgency and a few more. Warnings such as "never pay before visiting" are recognised and ignored | 10-35 each |
-| Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls the rents (not the deposits) from the results, compares with the median (needs at least 3) | 12 if 25-40% below, 30 if more |
+| Message read by Gemini | with a key: looks for the same patterns in any language. Each one needs a quote that is really in the message, and it can only add risk | same as the rule |
+| Trained model | TF-IDF + logistic regression on English, Hindi and Telugu messages. Counts only if nothing above fired | 20 |
+| Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls the rents (not the deposits) from the results, compares with the cheapest tenth of them (needs at least 8) | 10 if under 80% of it, 30 if under 40% |
 | Complaints about the number | web search for the number with scam/fraud words; only counts a page if the number and the complaint are in the same snippet | 40 |
-| Copied description | searches for a distinctive sentence from the description and keeps only pages that contain its first 8 words; the same text elsewhere with a *different* number is a cloned listing | 35 (8 if same number) |
+| Copied description | searches for a distinctive sentence from the description and keeps only pages that contain its first 8 words; the same text elsewhere with a *different* number is a cloned listing. Text that a site writes itself is ignored | 35 |
 | Number on other listings | the same number on 4+ listings | 10 |
 | Caller ID | a Truecaller link to check yourself (their pages aren't scraped) | - |
 
 **Verdict:** the weights of every signal that fired are added up (capped at 100).
 50+ is high risk, 20+ is medium. Below that it's low risk only if at least two checks
-found something to look at. A check that times out or finds no page about the number is
+found something to look at (the three readings of the message count as one). A check that times out or finds no page about the number is
 marked "no data" and doesn't count. Otherwise it says *inconclusive* rather than giving a false all-clear.
 
 ## Use your own key
@@ -82,35 +84,58 @@ network share the visitor limit, because a visitor is recognised by a hash of th
 
 ## Results
 
-How well the wording rules alone separate scam messages from genuine ones. A message counts
-as flagged at a risk of 20 or more. **All 140 messages are synthetic**: they were invented for
-this project, not collected from real chats, so these numbers don't say how the rules do on
-real messages. Half of each set is scams, which is far more than in real life.
+### Messages
 
-| set | rules | precision | recall | scams caught | genuine flagged |
+A message counts as flagged at a risk of 20 or more. **All the rental messages are synthetic**: they
+were invented for this project, not collected from real chats, so these numbers don't say how the app
+does on real messages. Half of each set is scams, which is far more than in real life.
+
+| set | check | precision | recall | scams caught | genuine flagged |
 |-----|-------|----------:|-------:|-------------:|----------------:|
-| dev (70) | original | 0.50 | 0.23 | 8/35 | 8/35 |
-| dev (70) | current | 1.00 | 1.00 | 35/35 | 0/35 |
-| **test (70)** | original | 0.29 | 0.06 | 2/35 | 5/35 |
-| **test (70)** | current | **0.93** | **0.40** | 14/35 | 1/35 |
+| test (70) | original rules | 0.29 | 0.06 | 2/35 | 5/35 |
+| test (70) | current rules | 0.94 | 0.43 | 15/35 | 1/35 |
+| **test (70)** | **rules + trained model** | **0.96** | **0.74** | 26/35 | 1/35 |
+| Hindi and Telugu script (20) | rules | - | 0.00 | 0/10 | 0/10 |
+| Hindi and Telugu script (20) | rules + trained model | 0.78 | 0.70 | 7/10 | 2/10 |
 
-The rules were written against the dev set, so its perfect score means nothing by itself. The
-test set was committed before the current rules were written. One rule was changed after the test
-set was first scored: "pay before visit" no longer fires on "visit the flat, and after that pay the
-deposit". That false alarm was found in a code review, not from the test set, and re-scoring gave
-the same numbers. Two more false alarms were fixed the same way: army words in an address
-("Military Road, posted by owner") and a free gate pass ("gate pass, no charge"). Both sets were
-made up in one go, so even the test score is probably optimistic. The gap is the main weakness of regex rules: they rarely raise a false
-alarm, but they miss a scam that is worded in a new way.
+- The model never saw the test messages in training, and its threshold comes from cross-validation on the
+  training rows. There it caught 45% of scams, so 26/35 is probably optimistic.
+- Logistic regression, a linear SVM, naive Bayes and a random forest were compared. The test scores were
+  visible while choosing the training weights and the false-alarm limit.
+- The rule for scams aimed at owners was written after the test mistakes had been read. It added 1 of the 15.
+- The rules were written against the dev set (35/35 there), so that score means nothing by itself.
+- None of 3,018 real everyday texts that weren't used in training were flagged.
+- The Gemini reading isn't measured yet: `python eval/evaluate_gemini.py`.
 
-Reproduce with `python eval/evaluate.py`. The messages are in `eval/dev.csv` and `eval/test.csv`;
-the `source` column says `synthetic` for every row.
+### Rents
+
+The first rule compared a rent with the area's median. Real listings showed why that fails: for the same
+area, one site's typical 2BHK cost about twice the other's (owners on one, mostly agents on the other), so
+a real Rs 17,000 flat was called "72% below the area". The rule now compares with the cheapest tenth.
+
+`data/listing_rents.csv` has 198 advertised 2BHK rents from two sites. Each was compared with the rest of
+its own site and with the other site:
+
+| areas | comparisons | median rule: medium risk | current rule: medium risk |
+|-------|------------:|-------------------------:|--------------------------:|
+| Koramangala (used to design the rule) | 82 | 15 | 0 |
+| **HSR Layout, Kondapur, Andheri West (unseen)** | 314 | 33 | **4** |
+
+All 4 are two Andheri West flats at Rs 15,000 and 16,000, where the others start at 60,000. The price of
+fewer false alarms is that a bait rent has to be very low to count: Rs 9,000 in Koramangala is strong
+evidence against one site's rents and only a small note against the other's.
+
+Reproduce with `python eval/evaluate.py` and `python eval/evaluate_rents.py`. Retrain with
+`pip install -r requirements-train.txt && python scripts/train_model.py`. The messages are in `eval/`;
+the `source` column says `synthetic` for every row. The everyday texts in `data/sms_ham.txt` are the
+genuine messages of the [SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection)
+by Almeida and Hidalgo (CC BY 4.0).
 
 ## How it works
 
-The score is decided by these rules, not by the LLM. Gemini does two small jobs: pulling
-rent/locality/BHK out of free text when regexes can't, and writing a short explanation of
-a verdict that's already been decided. If Gemini is down, you still get the verdict.
+The weights and the verdict come from fixed rules, not from the LLM. Gemini pulls rent/locality/BHK out
+of free text when regexes can't, reads the message for the listed scam patterns, and writes a short
+explanation of a verdict that's already been decided. If Gemini is down, you still get a verdict.
 
 The web checks run concurrently (`asyncio.as_completed`), and each result is shown as soon
 as it arrives, in the Streamlit UI or over server-sent events from the API.
@@ -120,20 +145,24 @@ rental_scam_checker/
   signals.py    every rule and the scoring, pure functions
   pipeline.py   parse input -> scrape -> concurrent checks -> verdict, as an async event stream
   sources.py    Anakin URL scraper + search
-  llm.py        Gemini REST: field extraction, explanation
+  classifier.py runs the trained model in plain Python (weights in model.json)
+  llm.py        Gemini REST: field extraction, scam patterns, explanation
   limits.py     per-minute limit and input length cap
   daily_limits.py  per-visitor and daily limits for the app
   api.py        FastAPI SSE endpoint
 app.py          Streamlit UI
+scripts/        trains the model
+data/           advertised rents and everyday texts
 eval/           labelled messages and the script that measures the rules
 tests/
 ```
 
 ## Known limits
 
-- On the synthetic test set the wording rules missed 21 of 35 scams. Treat "low risk" as
-  "nothing obvious", and never pay before seeing the flat and the owner's ID.
-- Hindi is only understood in Latin letters, and only for a few phrases. Other languages aren't covered.
+- 9 of 35 scams in the synthetic test set are still missed. Treat "low risk" as "nothing obvious", and
+  never pay before seeing the flat and the owner's ID.
+- Hindi and Telugu script were trained on only 20 messages each, and 2 of 10 genuine ones were flagged.
+  Other Indian languages need a Gemini key.
 - A careful scammer with a fair rent and a fresh number will pass.
 - An unrelated negative in the same part of a sentence can hide a scam: "Don't miss this flat pay
   token 5000 to hold" and "100% genuine no fraud pay Rs 5000 to hold" are both missed.

@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 import statistics
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 
 @dataclass
@@ -80,6 +81,12 @@ PHRASE_RULES = [
      r"\b(scan|qr|pin)\b.{0,60}\b(refund|receive|credited)\b"
      r"|\b(refund|receive)\b.{0,60}\b(scan|qr|pin)\b",
      "Asks you to scan a QR code or enter a PIN to receive money. That always sends money out."),
+    # Aimed at owners who advertise a flat: a "tenant" gets them to approve a payment.
+    ("send_first_to_receive", 35,
+     r"\b(send|pay|transfer)\b.{0,20}(\b(one|1) rupee\b|(₹|\brs\.?)\s?1\b(?![\d,]))"
+     r"|\breverse (payment|transfer|mode)\b"
+     r"|\b(click|open|approve|accept)\b.{0,40}\b(link|request)\b.{0,40}\b(receive|get|credited)\b",
+     "Asks you to send money or approve a link to receive money. Receiving money never needs that."),
     ("pay_for_contact", 25,
      r"\bpay\b.{0,50}\bowner\b.{0,15}\bnumbers?\b",
      "Charges a fee to share the owner's number."),
@@ -89,6 +96,9 @@ PHRASE_RULES = [
      r"|\b(pay|transfer|send)\b.{0,30}\b(today|now|immediately)\b",
      "Pressure to decide immediately."),
 ]
+
+RULE_WEIGHTS = {rule_id: weight for rule_id, weight, _, _ in PHRASE_RULES}
+RULE_MESSAGES = {rule_id: message for rule_id, _, _, message in PHRASE_RULES}
 
 # "Do not pay ...", "never pay ...", "no gate pass fee". "Don't worry" is not a warning.
 NEGATION_BEFORE = re.compile(r"\b(do not|don't|dont|never|nobody|no one)\b(?! worry)|\b(no|not)\s+(\w+\s+)?$")
@@ -190,21 +200,32 @@ def stated_rent(text: str) -> float | None:
     return rents[0] if rents else None
 
 
-def rent_signal(stated: float | None, comparables: list[float]) -> Signal | None:
-    """Flags a rent far below what similar listings in the same area ask.
-    Needs at least 3 comparables; with fewer the median isn't meaningful."""
+MIN_COMPARABLES = 8
+
+
+def cheap_end(comparables: list[float]) -> float | None:
+    """The rent that only the cheapest tenth of the listings are below, or None with too few listings."""
     comps = plausible_rents(comparables)
-    if not stated or len(comps) < 3:
+    return statistics.quantiles(comps, n=10, method="inclusive")[0] if len(comps) >= MIN_COMPARABLES else None
+
+
+def rent_signal(stated: float | None, comparables: list[float]) -> Signal | None:
+    """Flags a rent far below even the cheap listings in the area.
+
+    It isn't compared with the median: in one area, agents' flats can cost twice as much as
+    owners' flats, so plenty of real rents are far below the median.
+    """
+    cheap = cheap_end(comparables)
+    if not stated or cheap is None:
         return None
-    median = statistics.median(comps)
-    ratio = stated / median
-    if ratio < 0.6:
+    if stated < 0.4 * cheap:
         return Signal("rent_too_low", 30,
-                      f"Rent ₹{stated:,.0f} is {100 * (1 - ratio):.0f}% below the area median of ₹{median:,.0f} "
-                      f"from {len(comps)} similar listings. Too-good-to-be-true pricing is the usual bait.")
-    if ratio < 0.75:
-        return Signal("rent_low", 12,
-                      f"Rent ₹{stated:,.0f} is {100 * (1 - ratio):.0f}% below the area median of ₹{median:,.0f}.")
+                      f"Rent ₹{stated:,.0f} is less than 40% of what even the cheap listings here ask "
+                      f"(about ₹{cheap:,.0f}). Too-good-to-be-true pricing is the usual bait.")
+    if stated < 0.8 * cheap:
+        return Signal("rent_low", 10,
+                      f"Rent ₹{stated:,.0f} is below the cheap listings here (about ₹{cheap:,.0f}). "
+                      "Some real flats are this cheap, so it counts for little on its own.")
     return None
 
 
@@ -224,6 +245,23 @@ def find_phones(text: str) -> list[str]:
 
 
 COMPLAINT_RX = re.compile(r"\b(scam|scammer|fraud|fake|cheat(ed|ing)?|complaint|police|lost (my )?money)\b", re.I)
+
+
+INDIC_SCRIPT = re.compile(r"[\u0900-\u0DFF]{2,}")
+
+
+def has_indic_script(text: str) -> bool:
+    """Hindi, Telugu, Tamil and the other Indian scripts. The rules above can't read these."""
+    return bool(INDIC_SCRIPT.search(text))
+
+
+GONE_RX = re.compile(r"\b(page is gone|permanently removed|no longer (available|active)|(property|listing) "
+                     r"(has been|was|is) (removed|deleted|expired|rented out))\b", re.I)
+
+
+def is_gone(page_text: str) -> bool:
+    """A short page saying the listing was taken down. A long page may say it about something else."""
+    return len(page_text) < 3000 and bool(GONE_RX.search(page_text))
 
 
 def pages_with_phone(phone: str, pages: list[dict]) -> list[dict]:
@@ -278,15 +316,22 @@ def pages_with_sentence(sentence: str, pages: list[dict]) -> list[dict]:
     return [p for p in pages if start in _words(p.get("title", "")) or start in _words(p.get("snippet", ""))]
 
 
-def clone_signal(own_phone: str | None, own_domain: str, sentence: str, pages: list[dict]) -> Signal | None:
+def is_site_text(pages: list[dict]) -> bool:
+    """The same sentence on several pages of one site was written by the site, not by a scammer."""
+    sites = [urlparse(p.get("url", "")).netloc.removeprefix("www.") for p in pages]
+    return any(sites.count(site) >= 2 for site in sites)
+
+
+def clone_signal(own_phone: str | None, sentence: str, pages: list[dict]) -> Signal | None:
     """pages: search results for a distinctive sentence from the listing's description.
-    The same text on another site with a *different* phone number is the classic
-    cloned-listing pattern: a real listing copied and reposted by someone else."""
-    others = [p for p in pages_with_sentence(sentence, pages) if own_domain not in p.get("url", "")]
-    if not others:
+    The same text with a *different* phone number is the classic cloned-listing pattern: a real
+    listing copied and reposted by someone else. Without another number it is probably just the
+    same listing, or its owner posting it on a second site."""
+    matches = pages_with_sentence(sentence, pages)
+    if not own_phone or is_site_text(matches):
         return None
-    other_phones = {ph for p in others for ph in find_phones(p.get("snippet", ""))}
-    if own_phone and other_phones - {own_phone}:
+    others = [p for p in matches if set(find_phones(p.get("snippet", ""))) - {own_phone}]
+    if others:
         return Signal("cloned_listing", 35,
                       f"The same description appears on {len(others)} other page(s) with a different contact number.")
-    return Signal("copied_text", 8, f"The same description appears on {len(others)} other page(s).")
+    return None
