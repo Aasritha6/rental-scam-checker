@@ -261,11 +261,23 @@ def score(signals: list[Signal], checks_completed: int) -> tuple[int, str]:
     return total, "LOW_RISK"
 
 
-def clone_signal(own_phone: str | None, own_domain: str, pages: list[dict]) -> Signal | None:
+def _words(text: str) -> str:
+    """Lower case, no punctuation, one space around every word."""
+    return " " + " ".join(re.findall(r"\w+", text.lower())) + " "
+
+
+def pages_with_sentence(sentence: str, pages: list[dict]) -> list[dict]:
+    """Pages whose title or snippet has the first 8 words of the sentence. Search engines
+    return loose matches too, and cut snippets short, so the whole sentence is too strict."""
+    start = " " + " ".join(_words(sentence).split()[:8]) + " "
+    return [p for p in pages if start in _words(p.get("title", "")) or start in _words(p.get("snippet", ""))]
+
+
+def clone_signal(own_phone: str | None, own_domain: str, sentence: str, pages: list[dict]) -> Signal | None:
     """pages: search results for a distinctive sentence from the listing's description.
     The same text on another site with a *different* phone number is the classic
     cloned-listing pattern: a real listing copied and reposted by someone else."""
-    others = [p for p in pages if own_domain not in p.get("url", "")]
+    others = [p for p in pages_with_sentence(sentence, pages) if own_domain not in p.get("url", "")]
     if not others:
         return None
     other_phones = {ph for p in others for ph in find_phones(p.get("snippet", ""))}

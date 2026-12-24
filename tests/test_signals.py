@@ -66,10 +66,19 @@ def test_complaint_needs_number_and_scam_words_together():
     assert s and "1 page" in s.message
 
 
+SENTENCE = "Sunny 2BHK facing the park with a big balcony and covered parking"
+
+
 def test_cloned_listing_with_different_number():
-    pages = [{"url": "https://olx.in/x", "snippet": "Sunny 2BHK facing park... call 9123456780"}]
-    assert signals.clone_signal("9876543210", "nobroker.in", pages).id == "cloned_listing"
-    assert signals.clone_signal("9876543210", "nobroker.in", []) is None
+    pages = [{"url": "https://olx.in/x", "title": "Flat",
+              "snippet": "SUNNY 2BHK, facing the park with a big balcony... call 9123456780"}]  # cut short
+    assert signals.clone_signal("9876543210", "nobroker.in", SENTENCE, pages).id == "cloned_listing"
+    assert signals.clone_signal("9876543210", "nobroker.in", SENTENCE, []) is None
+
+
+def test_unrelated_page_is_not_a_clone():
+    pages = [{"url": "https://dentist.example", "title": "Dentist", "snippet": "Book a check-up, call 9123456780"}]
+    assert signals.clone_signal("9876543210", "nobroker.in", SENTENCE, pages) is None
 
 
 # -- verdict ---------------------------------------------------------------------
@@ -129,6 +138,8 @@ def test_pipeline_end_to_end_without_network(monkeypatch):
     "The monkey park is close by, we deliver tiffin.",  # 'key' must be a whole word
     "Please send me a message before visiting.",  # 'send' alone is not about money
     "I am free on Sunday, call us any time.",  # 'us' is not the US
+    "See the flat first, and after that pay the deposit.",
+    "Visit the flat and after you like it pay the token.",
 ])
 def test_genuine_wording_is_not_flagged(text):
     assert signals.phrase_signals(text) == []
@@ -138,12 +149,12 @@ def test_genuine_wording_is_not_flagged(text):
     ("Gate pass fee is Rs 2,500, fully refundable.", "gate_pass_fee"),
     ("Visit charge is Rs 500, pay on PhonePe.", "visit_fee"),
     ("Scan this QR code to get your refund.", "qr_refund"),
-    "See the flat first, and after that pay the deposit.",
-    "Visit the flat and after you like it pay the token.",
     ("Rs. 5000 to hold the flat for you.", "token_hold"),
     ("Flat hold karne ke liye 5000 bhej do.", "token_hold"),
     ("Pehle advance bhejo, uske baad flat dikhaunga.", "pay_before_visit"),
     ("Gate pass ke liye 2500 dena hoga.", "gate_pass_fee"),
+    ("You can visit after you pay the deposit.", "pay_before_visit"),
+    ("Visit is possible only after you make the payment.", "pay_before_visit"),
 ])
 def test_scam_wording_is_flagged(text, rule):
     assert rule in ids(signals.phrase_signals(text))
@@ -153,8 +164,6 @@ def test_warning_does_not_hide_a_later_request():
     text = "Do not pay any other broker. Pay me the advance before visiting."
     assert "pay_before_visit" in ids(signals.phrase_signals(text))
 
-    ("You can visit after you pay the deposit.", "pay_before_visit"),
-    ("Visit is possible only after you make the payment.", "pay_before_visit"),
 
 # -- rent parser ---------------------------------------------------------------------
 @pytest.mark.parametrize("text,expected", [
@@ -179,10 +188,10 @@ def test_parse_rupees_edge_cases(text, expected):
     ("deposit Rs 50,000 only", None),
     ("Pay token of Rs 5000 now", None),
     ("Rent 24000 + maintenance 2500", 24000),
+    ("Rs 1,50,000 deposit and Rs 30,000 rent", 30000),
+    ("2BHK Rs 26,000 deposit Rs 1,00,000", None),  # unclear, so don't guess the deposit
     ("2BHK Koramangala Rs 9000, pay token on GPay to hold", 9000),
     ("current tenant paid Rs 40,000 deposit, new rent 21000", 21000),
 ])
 def test_stated_rent(text, expected):
     assert signals.stated_rent(text) == expected
-    ("Rs 1,50,000 deposit and Rs 30,000 rent", 30000),
-    ("2BHK Rs 26,000 deposit Rs 1,00,000", None),  # unclear, so don't guess the deposit

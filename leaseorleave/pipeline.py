@@ -226,9 +226,10 @@ async def _reuse_check(client, listing: Listing):
 
 async def _clone_check(client, listing: Listing, sentence: str):
     def done(pages):
+        pages = signals.pages_with_sentence(sentence, pages)
         if not pages:
-            return Check("Copied description", "no data", "The search returned nothing for this description."), []
-        sig = signals.clone_signal(listing.phone, listing.domain or "_none_", pages)
+            return Check("Copied description", "no data", "The search found no page with this description."), []
+        sig = signals.clone_signal(listing.phone, listing.domain or "_none_", sentence, pages)
         return Check("Copied description", "ok", sig.message if sig else "Description not found elsewhere.",
                      [{"label": p["title"][:60], "url": p["url"]} for p in pages[:3]] if sig else []), _sig([sig])
 

@@ -91,3 +91,10 @@ def test_link_that_loads_but_has_no_other_evidence_is_inconclusive(monkeypatch):
 
 def test_rent_is_picked_over_the_deposit():
     assert pipeline.parse_input("deposit Rs 1,50,000, rent Rs 30,000").rent == 30000
+
+
+def test_unrelated_search_result_is_not_a_copied_description(monkeypatch):
+    use_search(monkeypatch, [{"url": "https://dentist.example", "title": "Dentist", "snippet": "call 9123456780"}])
+    checks, verdict = run("Sunny 2BHK facing the park with a big balcony and covered parking. Call 9876543210")
+    assert checks["Copied description"]["status"] == "no data"
+    assert verdict["risk"] == 0 and verdict["verdict"] == "INCONCLUSIVE"
