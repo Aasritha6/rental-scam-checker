@@ -25,7 +25,7 @@ the number goes dead.
 | Listing wording | regex rules in English and romanised Hindi: pay before visit, token to hold, gate-pass fee, visit charge, QR-code "refund", defence-officer transfer, keys by courier, owner abroad, urgency and a few more. Warnings such as "never pay before visiting" are recognised and ignored | 10-35 each |
 | Rent vs. the area | searches 99acres, MagicBricks, NoBroker, Housing and Square Yards for the same BHK and locality, pulls the rents (not the deposits) from the results, compares with the median (needs at least 3) | 12 if 25-40% below, 30 if more |
 | Complaints about the number | web search for the number with scam/fraud words; only counts a page if the number and the complaint are in the same snippet | 40 |
-| Copied description | exact-phrase search for a distinctive sentence from the description; the same text elsewhere with a *different* number is a cloned listing | 35 (8 if same number) |
+| Copied description | searches for a distinctive sentence from the description and keeps only pages that contain its first 8 words; the same text elsewhere with a *different* number is a cloned listing | 35 (8 if same number) |
 | Number on other listings | the same number on 4+ listings | 10 |
 | Caller ID | a Truecaller link to check yourself (their pages aren't scraped) | - |
 
@@ -70,8 +70,10 @@ real messages. Half of each set is scams, which is far more than in real life.
 | **test (70)** | current | **0.93** | **0.40** | 14/35 | 1/35 |
 
 The rules were written against the dev set, so its perfect score means nothing by itself. The
-test set was committed before the current rules were written, and the rules haven't been changed
-since it was scored. Both sets were made up in one go, so even the test score is probably
+test set was committed before the current rules were written. One rule was changed after the test
+set was first scored: "pay before visit" no longer fires on "visit the flat, and after that pay the
+deposit". That false alarm was found in a code review, not from the test set, and re-scoring gave
+the same numbers. Both sets were made up in one go, so even the test score is probably
 optimistic. The gap is the main weakness of regex rules: they rarely raise a false
 alarm, but they miss a scam that is worded in a new way.
 
@@ -106,8 +108,10 @@ tests/
   "nothing obvious", and never pay before seeing the flat and the owner's ID.
 - Hindi is only understood in Latin letters, and only for a few phrases. Other languages aren't covered.
 - A careful scammer with a fair rent and a fresh number will pass.
-- The copied-description check trusts the search engine's phrase match; it doesn't compare the
-  text itself, so a loose match can raise a false alarm.
+- An unrelated negative in the same part of a sentence can hide a scam: "Don't miss this flat pay
+  token 5000 to hold" and "100% genuine no fraud pay Rs 5000 to hold" are both missed.
+- The copied-description check compares only the first 8 words of one sentence, and only with the
+  title and snippet the search returns.
 - Rent comparison depends on how many prices the search snippets contain.
 - Rate limits are kept in memory: they reset on restart, and behind a proxy all visitors can
   look like one IP address.
