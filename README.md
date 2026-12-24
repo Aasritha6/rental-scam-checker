@@ -2,15 +2,24 @@
 
 Checks an Indian rental listing for the usual scam signs before you pay a token deposit.
 
-**Live demo:** https://rental-scam-checker.onrender.com (on a free server, so the first load can take a minute)
+**[Live demo](https://rental-scam-checker.onrender.com)** · [Original hackathon version](https://leaseorleave.vercel.app) · [Portfolio](https://portfolio-coral-two-53.vercel.app)
 
-![The built-in example, run without API keys](docs/screenshot.png)
+[![tests](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml/badge.svg?branch=fix/resume)](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml)
 
-*The built-in example, run without API keys: only the wording check has data.*
+<img src="docs/screenshot.png" alt="The built-in example: five checks, a high-risk verdict and next steps" width="620">
+
+*The built-in example with real web checks and a Gemini explanation.*
 
 Paste a listing link, the owner's phone number, or the WhatsApp message they sent you.
-Started at the Anakin AI Hackathon 2026 ([first version](https://leaseorleave-m45x.vercel.app/)
-in Next.js). This version is Python.
+Started at the Anakin AI Hackathon 2026 as LeaseOrLeave, written in Next.js. This version is a rewrite
+in Python.
+
+## Try it in a minute
+
+The demo runs on a free server, so the first load can take a minute.
+
+1. Press "Try an example". Each check appears as soon as it finishes.
+2. Paste a message of your own, such as one from WhatsApp, and press "Check".
 
 ## The scam it targets
 
