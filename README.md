@@ -4,7 +4,7 @@ Checks an Indian rental listing for the usual scam signs before you pay a token 
 
 **[Live demo](https://rental-scam-checker.onrender.com)** · [Original hackathon version](https://leaseorleave.vercel.app) · [Portfolio](https://portfolio-coral-two-53.vercel.app)
 
-[![tests](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml/badge.svg?branch=fix/resume)](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml)
+[![tests](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Aasritha6/rental-scam-checker/actions/workflows/tests.yml)
 
 <img src="docs/screenshot.png" alt="The built-in example: five checks, a high-risk verdict and next steps" width="620">
 
